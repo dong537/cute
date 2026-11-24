@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { fetchWithPolicy } from '../net.mjs';
+
+async function withServer(handler, run) {
+  const server = createServer(handler);
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const address = server.address();
+    await run('http://127.0.0.1:' + address.port);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+}
+
+test('redirect to a robots-disallowed path is not fetched', async () => {
+  let privateHits = 0;
+  await withServer((req, res) => {
+    if (req.url === '/go') { res.writeHead(302, { location: '/private' }); res.end(); return; }
+    if (req.url === '/private') privateHits++;
+    res.writeHead(200, { 'content-type': 'text/html' }); res.end('<h1>private</h1>');
+  }, async (origin) => {
+    await assert.rejects(
+      fetchWithPolicy(origin + '/go', { origin, robotsText: 'User-agent: *\nDisallow: /private\n' }),
+      (error) => error.code === 'ROBOTS_DENIED',
+    );
+  });
+  assert.equal(privateHits, 0);
+});
+
+test('a 403 response stops after one request', async () => {
+  let hits = 0;
+  await withServer((req, res) => { hits++; res.writeHead(403); res.end('Forbidden'); }, async (origin) => {
+    await assert.rejects(
+      fetchWithPolicy(origin + '/blocked', { origin, robotsText: 'User-agent: *\nAllow: /\n' }),
+      (error) => error.code === 'HTTP_BLOCKED' && error.status === 403,
+    );
+  });
+  assert.equal(hits, 1);
+});
