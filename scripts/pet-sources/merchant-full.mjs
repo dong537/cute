@@ -331,6 +331,16 @@ function hasMeaningfulValue(value) {
   return true;
 }
 
+function redactPersonalProvider(row) {
+  if (row.provider_type !== 'personal_or_unverified') return row;
+  const publicFields = { ...row.public_fields };
+  for (const field of ['description', 'image_urls', 'geo', 'detail_facts', 'phone_label_raw']) {
+    delete publicFields[field];
+  }
+  return { ...row, address: null, address_hint: null, phone: null,
+    description: null, public_fields: publicFields };
+}
+
 export function exportMerchants({ out = DEFAULT_OUT } = {}) {
   const target = resolve(out);
   const entities = new Map();
@@ -366,7 +376,7 @@ export function exportMerchants({ out = DEFAULT_OUT } = {}) {
     entities.set(key, merged);
   }
   mkdirSync(target, { recursive: true });
-  const rows = [...entities.values()];
+  const rows = [...entities.values()].map(redactPersonalProvider);
   const jsonlPath = fileAt(target, 'merchants.jsonl');
   const csvPath = fileAt(target, 'merchants.csv');
   const columns = ['source_site', 'merchant_url', 'name', 'provider_type', 'address', 'address_hint', 'phone', 'hours', 'price_text', 'rating_text', 'claim_status', 'description', 'public_fields', 'source_urls', 'fetched_at', 'verified', 'license_verified'];

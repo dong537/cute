@@ -51,7 +51,7 @@ node scripts/pet-sources/collect.mjs export
 
 ## 商家目录扩量采集
 
-用户确认的扩量目标是公开商家及其详情，不包含百科文章。merchant-full.mjs 支持八公、爱宠网、萌宠网和动物星球，使用已公开的目录页或 sitemap 发现商家详情 URL；每个站点的 URL 路径由 merchant-adapters.mjs 明确限定。详情页的可见字段保存为页面观察，个人寄养者标记为 personal_or_unverified。不会下载图片、复制评论正文、解码隐藏联系方式或绕过阻断。
+用户确认的扩量目标是公开商家及其详情，不包含百科文章。merchant-full.mjs 支持八公、爱宠网、萌宠网和动物星球，使用已公开的目录页或 sitemap 发现商家详情 URL；每个站点的 URL 路径由 merchant-adapters.mjs 明确限定。详情页的可见字段保存为页面观察，个人寄养者标记为 personal_or_unverified；导出时清除这类记录的住址、电话、描述、相册与详情事实，不作为已核实商家推荐。不会下载图片、复制评论正文、解码隐藏联系方式或绕过阻断。
 
 ~~~powershell
 node scripts/pet-sources/merchant-full.mjs sync --phase lists --max-requests 500 --out data/pet-sources/merchant-full-20261125
@@ -65,3 +65,7 @@ sync 的请求上限是**每次运行**的硬预算；同一个输出目录下�
 queue.jsonl 是持久 URL 队列，pages.jsonl 是逐页状态事件，observations.jsonl 保存带来源的原始观察；export 生成按站点及商家 URL 合并的 merchants.jsonl 和 merchants.csv。--export-on-exit 在本次 sync 结束后自动更新导出。status 同时显示列表页、详情页的待处理/完成/错误/阻断计数。public_fields.detail_facts 保存页面可见的商家标签与原值；评分、工商与平台核验文字均是第三方页面陈述，不等于已核实。页面 JSON-LD 的 url 指向信源平台商家详情，不能称为商家官网。
 
 2026-11-25 已核查的候选范围包括八公北京约 546 家与上海 1 家、爱宠医院详情 2308 个 URL、萌宠店铺 1629 个 URL、宠物医院 2181 个 URL、宠物购买商家 1 个 URL、动物星球 provider 详情 203 个 URL，合计 6869 个候选商家记录；实际可抓数量以 status 和导出为准。队列耗尽只表示**目前已枚举的路径处理完毕**。八公成都路径会错误展示北京商家，萌宠部分地区目录异常，不能据此宣称全国或全站绝对完整；覆盖证据见 docs/research/pet-merchant-coverage-2026-11-25.md。商用/API 使用前须另行核实授权与商家信息。
+
+### 2026-11-25 实际运行结果
+
+输出目录 data/pet-sources/merchant-full-20261125 的全部已发现 URL 已处理，merchants.jsonl / merchants.csv 导出 6869 条按「站点 + 商家 URL」去重的来源记录：八公 547、爱宠 2308、萌宠 3811、动物星球 203。爱宠、萌宠、动物星球的商家详情任务全部完成；八公 1045 个详情任务中 996 完成、48 个个人寄养主页的模板未被当前详情解析器识别、1 个服务页返回 404。这 49 个失败任务均有列表或服务页观察，但没有相应的完整详情字段。49 条个人或身份未明的寄养记录在导出时清除住址、电话、描述、相册和详情事实。final-status.json 保存最终逐站状态；原始观察与抓取事件分别保留在 observations.jsonl 和 pages.jsonl。原始观察用于内部审计，可能包含后来才识别为个人寄养者的列表地址，不得直接对外提供。来源记录不等于已核验的独立实体；同一家商家跨站可能重复。

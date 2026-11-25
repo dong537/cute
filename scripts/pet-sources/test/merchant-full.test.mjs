@@ -143,9 +143,38 @@ test('export merges list and detail while retaining a personal-provider flag', (
     assert.equal(result.merchants, 1);
     const row = JSON.parse(readFileSync(result.jsonlPath, 'utf8').trim());
     assert.equal(row.provider_type, 'personal_or_unverified');
-    assert.equal(row.description, '家庭寄养介绍');
+    assert.equal(row.description, null);
+    assert.equal(row.phone, null);
     assert.equal(row.public_fields.service, '寄养');
     assert.equal(row.source_urls.length, 2);
+  } finally { rmSync(out, { recursive: true, force: true }); }
+});
+
+test('personal provider redacts residential details after list and detail merge', () => {
+  const out = tempOut();
+  try {
+    writeFileSync(join(out, 'observations.jsonl'), [
+      JSON.stringify({ source_site: 'bagong', source_url: 'https://www.bagong.cn/jiyang/beijing/',
+        merchant_url: 'https://www.bagong.cn/s1755/service?t=jiyang', name: '家庭寄养',
+        address: '北京市某住宅楼', public_fields: { pet_types: ['猫'] } }),
+      JSON.stringify({ source_site: 'bagong', source_url: 'https://www.bagong.cn/s1755/',
+        merchant_url: 'https://www.bagong.cn/s1755/', name: '家庭寄养',
+        provider_type: 'personal_or_unverified', phone: '13800000000',
+        description: '居家寄养介绍', public_fields: { description: '居家寄养介绍',
+          image_urls: ['https://example.com/home.jpg'], detail_facts: [{ label: '营业时间', value: '全天' }] } }),
+    ].join(String.fromCharCode(10)) + String.fromCharCode(10));
+    const result = exportMerchants({ out });
+    assert.equal(result.merchants, 1);
+    const row = JSON.parse(readFileSync(result.jsonlPath, 'utf8').trim());
+    assert.equal(row.provider_type, 'personal_or_unverified');
+    assert.equal(row.address, null);
+    assert.equal(row.address_hint, null);
+    assert.equal(row.phone, null);
+    assert.equal(row.description, null);
+    assert.equal(row.public_fields.description, undefined);
+    assert.equal(row.public_fields.image_urls, undefined);
+    assert.equal(row.public_fields.detail_facts, undefined);
+    assert.deepEqual(row.public_fields.pet_types, ['猫']);
   } finally { rmSync(out, { recursive: true, force: true }); }
 });
 
