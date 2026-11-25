@@ -40,12 +40,14 @@ export async function fetchRobots(origin, { userAgent = USER_AGENT, timeoutMs = 
 
 export async function fetchWithPolicy(rawUrl, {
   origin, robotsText, userAgent = USER_AGENT, timeoutMs = 15000, maxBytes = 2_000_000,
+  acceptXml = false, beforeRequest = null,
 } = {}) {
   if (typeof robotsText !== 'string') throw failure('ROBOTS_UNAVAILABLE', 'robots.txt was not checked');
   const expectedOrigin = new URL(origin).origin;
   let current = new URL(rawUrl);
   for (let redirects = 0; redirects <= 3; redirects++) {
     checkUrl(current, expectedOrigin, robotsText, userAgent);
+    if (beforeRequest) await beforeRequest(current);
     const response = await get(current, userAgent, timeoutMs);
     if ([301, 302, 303, 307, 308].includes(response.status)) {
       const location = response.headers.get('location');
@@ -58,8 +60,10 @@ export async function fetchWithPolicy(rawUrl, {
     }
     if (!response.ok) throw failure('HTTP_ERROR', 'HTTP ' + response.status + ' at ' + current.href, response.status);
     const type = response.headers.get('content-type') ?? '';
-    if (type && !/text\/html|application\/xhtml\+xml/i.test(type)) {
-      throw failure('NOT_HTML', 'Expected HTML at ' + current.href + ', got ' + type);
+    const allowedType = /text\/html|application\/xhtml\+xml/i.test(type)
+      || (acceptXml && /(?:application|text)\/xml/i.test(type));
+    if (type && !allowedType) {
+      throw failure('UNSUPPORTED_CONTENT_TYPE', 'Expected HTML' + (acceptXml ? ' or XML' : '') + ' at ' + current.href + ', got ' + type);
     }
     const declaredLength = Number(response.headers.get('content-length'));
     if (declaredLength > maxBytes) throw failure('TOO_LARGE', 'Page exceeds byte limit: ' + current.href);

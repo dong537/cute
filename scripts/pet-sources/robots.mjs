@@ -3,10 +3,12 @@ export function parseRobots(text) {
   const groups = [];
   let agents = [];
   let rules = [];
+  let crawlDelays = [];
   const flush = () => {
-    if (agents.length) groups.push({ agents, rules });
+    if (agents.length) groups.push({ agents, rules, crawlDelays });
     agents = [];
     rules = [];
+    crawlDelays = [];
   };
 
   for (const rawLine of text.split(/\r?\n/)) {
@@ -17,10 +19,12 @@ export function parseRobots(text) {
     const key = line.slice(0, colon).trim().toLowerCase();
     const value = line.slice(colon + 1).trim();
     if (key === 'user-agent') {
-      if (rules.length) flush();
+      if (rules.length || crawlDelays.length) flush();
       agents.push(value.toLowerCase());
     } else if ((key === 'allow' || key === 'disallow') && agents.length) {
       if (value) rules.push({ allow: key === 'allow', path: value });
+    } else if (key === 'crawl-delay' && agents.length) {
+      crawlDelays.push(value);
     }
   }
   flush();
@@ -60,4 +64,32 @@ export function robotsAllows(text, userAgent, url) {
     }
   }
   return bestRule?.allow ?? true;
+}
+
+export function robotsCrawlDelayMs(text, userAgent) {
+  const ua = userAgent.toLowerCase();
+  let bestAgent = -1;
+  let values = [];
+  for (const group of parseRobots(text)) {
+    for (const agent of group.agents) {
+      if (agent !== '*' && !ua.includes(agent)) continue;
+      const rank = agent === '*' ? 0 : agent.length;
+      if (rank > bestAgent) {
+        bestAgent = rank;
+        values = [...group.crawlDelays];
+      } else if (rank === bestAgent) {
+        values.push(...group.crawlDelays);
+      }
+    }
+  }
+  let delayMs = 0;
+  for (const raw of values) {
+    if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw)) continue;
+    const seconds = Number(raw);
+    const milliseconds = seconds * 1000;
+    if (Number.isFinite(seconds) && seconds >= 0 && Number.isFinite(milliseconds)) {
+      delayMs = Math.max(delayMs, Math.ceil(milliseconds));
+    }
+  }
+  return delayMs;
 }
