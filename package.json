@@ -1,0 +1,29 @@
+{
+  "name": "cute-source-directory",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --hostname 127.0.0.1",
+    "build": "next build",
+    "start": "next start --hostname 127.0.0.1",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts scripts/site/test/*.test.mjs",
+    "data:build": "node scripts/site/build-data.mjs --kind pet --input data/pet-sources/merchant-full-20261125/cleaned-20261129 --output data/published",
+    "data:verify": "node scripts/site/verify-data.mjs --root data/published --input data/pet-sources/merchant-full-20261125/cleaned-20261129 --builder scripts/site/build-data.mjs"
+  },
+  "dependencies": {
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "lucide-react": "1.84.0"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2",
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "tailwindcss": "4.3.5",
+    "@tailwindcss/postcss": "4.3.5",
+    "tsx": "4.23.15"
+  }
+}
