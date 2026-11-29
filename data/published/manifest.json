@@ -1,0 +1,996 @@
+{
+  "schemaVersion": 1,
+  "kind": "pet",
+  "generatedAt": "2026-11-29T15:59:06.353Z",
+  "asOf": "2026-11-29T11:37:21.323Z",
+  "counts": {
+    "merchants": 100907,
+    "products": 0,
+    "news": 0,
+    "relations": 0
+  },
+  "inputMerchants": 100907,
+  "excludedPrivate": 0,
+  "articleCount": 100907,
+  "reviewStatus": "not_human_reviewed",
+  "provinces": [
+    {
+      "name": "江苏省",
+      "count": 9726
+    },
+    {
+      "name": "广东省",
+      "count": 8468
+    },
+    {
+      "name": "山东省",
+      "count": 6345
+    },
+    {
+      "name": "四川省",
+      "count": 6016
+    },
+    {
+      "name": "浙江省",
+      "count": 5734
+    },
+    {
+      "name": "上海市",
+      "count": 5725
+    },
+    {
+      "name": "辽宁省",
+      "count": 5385
+    },
+    {
+      "name": "北京市",
+      "count": 4732
+    },
+    {
+      "name": "河北省",
+      "count": 4723
+    },
+    {
+      "name": "河南省",
+      "count": 4548
+    },
+    {
+      "name": "安徽省",
+      "count": 3438
+    },
+    {
+      "name": "重庆市",
+      "count": 3112
+    },
+    {
+      "name": "湖北省",
+      "count": 2996
+    },
+    {
+      "name": "黑龙江省",
+      "count": 2672
+    },
+    {
+      "name": "地区未提供",
+      "count": 2636
+    },
+    {
+      "name": "吉林省",
+      "count": 2482
+    },
+    {
+      "name": "湖南省",
+      "count": 2421
+    },
+    {
+      "name": "福建省",
+      "count": 2282
+    },
+    {
+      "name": "陕西省",
+      "count": 2234
+    },
+    {
+      "name": "山西省",
+      "count": 1999
+    },
+    {
+      "name": "内蒙古自治区",
+      "count": 1922
+    },
+    {
+      "name": "天津市",
+      "count": 1894
+    },
+    {
+      "name": "云南省",
+      "count": 1862
+    },
+    {
+      "name": "广西壮族自治区",
+      "count": 1676
+    },
+    {
+      "name": "江西省",
+      "count": 1479
+    },
+    {
+      "name": "贵州省",
+      "count": 1455
+    },
+    {
+      "name": "新疆维吾尔自治区",
+      "count": 1038
+    },
+    {
+      "name": "甘肃省",
+      "count": 764
+    },
+    {
+      "name": "宁夏回族自治区",
+      "count": 438
+    },
+    {
+      "name": "海南省",
+      "count": 413
+    },
+    {
+      "name": "青海省",
+      "count": 223
+    },
+    {
+      "name": "西藏自治区",
+      "count": 61
+    },
+    {
+      "name": "杭州市",
+      "count": 8
+    }
+  ],
+  "types": [
+    {
+      "name": "宠物店铺",
+      "count": 67882
+    },
+    {
+      "name": "宠物医院",
+      "count": 29049
+    },
+    {
+      "name": "宠物服务",
+      "count": 2864
+    },
+    {
+      "name": "宠物寄养",
+      "count": 967
+    },
+    {
+      "name": "宠物善终",
+      "count": 145
+    }
+  ],
+  "sources": [
+    {
+      "id": "uchongs",
+      "name": "优宠网",
+      "count": 94171
+    },
+    {
+      "id": "mengchong",
+      "name": "萌宠网",
+      "count": 3800
+    },
+    {
+      "id": "achong",
+      "name": "爱宠网",
+      "count": 2308
+    },
+    {
+      "id": "bagong",
+      "name": "八公",
+      "count": 992
+    },
+    {
+      "id": "apwol",
+      "name": "动物星球",
+      "count": 203
+    }
+  ],
+  "inputs": [
+    {
+      "file": "merchants-clean.jsonl",
+      "bytes": 351381168,
+      "sha256": "92dc13458e14d66baf66dd108a16a52d215526e04d201cd246698b02f1fe7e60",
+      "mtime": "2026-11-29T12:40:23.364Z"
+    }
+  ],
+  "files": {
+    "catalog.json.gz": {
+      "bytes": 6549139
+    },
+    "products.json.gz": {
+      "bytes": 22
+    },
+    "news.json.gz": {
+      "bytes": 22
+    },
+    "relations.json.gz": {
+      "bytes": 22
+    },
+    "merchants/00.json.gz": {
+      "bytes": 86706
+    },
+    "merchants/01.json.gz": {
+      "bytes": 99637
+    },
+    "merchants/02.json.gz": {
+      "bytes": 96908
+    },
+    "merchants/03.json.gz": {
+      "bytes": 91825
+    },
+    "merchants/04.json.gz": {
+      "bytes": 96510
+    },
+    "merchants/05.json.gz": {
+      "bytes": 81933
+    },
+    "merchants/06.json.gz": {
+      "bytes": 89976
+    },
+    "merchants/07.json.gz": {
+      "bytes": 83840
+    },
+    "merchants/08.json.gz": {
+      "bytes": 99242
+    },
+    "merchants/09.json.gz": {
+      "bytes": 93815
+    },
+    "merchants/0a.json.gz": {
+      "bytes": 92461
+    },
+    "merchants/0b.json.gz": {
+      "bytes": 96540
+    },
+    "merchants/0c.json.gz": {
+      "bytes": 88061
+    },
+    "merchants/0d.json.gz": {
+      "bytes": 98421
+    },
+    "merchants/0e.json.gz": {
+      "bytes": 91733
+    },
+    "merchants/0f.json.gz": {
+      "bytes": 90877
+    },
+    "merchants/10.json.gz": {
+      "bytes": 91758
+    },
+    "merchants/11.json.gz": {
+      "bytes": 84093
+    },
+    "merchants/12.json.gz": {
+      "bytes": 91683
+    },
+    "merchants/13.json.gz": {
+      "bytes": 100703
+    },
+    "merchants/14.json.gz": {
+      "bytes": 91507
+    },
+    "merchants/15.json.gz": {
+      "bytes": 89062
+    },
+    "merchants/16.json.gz": {
+      "bytes": 91205
+    },
+    "merchants/17.json.gz": {
+      "bytes": 97910
+    },
+    "merchants/18.json.gz": {
+      "bytes": 84532
+    },
+    "merchants/19.json.gz": {
+      "bytes": 85972
+    },
+    "merchants/1a.json.gz": {
+      "bytes": 93995
+    },
+    "merchants/1b.json.gz": {
+      "bytes": 87369
+    },
+    "merchants/1c.json.gz": {
+      "bytes": 89141
+    },
+    "merchants/1d.json.gz": {
+      "bytes": 99748
+    },
+    "merchants/1e.json.gz": {
+      "bytes": 90977
+    },
+    "merchants/1f.json.gz": {
+      "bytes": 101046
+    },
+    "merchants/20.json.gz": {
+      "bytes": 89929
+    },
+    "merchants/21.json.gz": {
+      "bytes": 100229
+    },
+    "merchants/22.json.gz": {
+      "bytes": 88819
+    },
+    "merchants/23.json.gz": {
+      "bytes": 88248
+    },
+    "merchants/24.json.gz": {
+      "bytes": 90556
+    },
+    "merchants/25.json.gz": {
+      "bytes": 97985
+    },
+    "merchants/26.json.gz": {
+      "bytes": 96100
+    },
+    "merchants/27.json.gz": {
+      "bytes": 95457
+    },
+    "merchants/28.json.gz": {
+      "bytes": 93463
+    },
+    "merchants/29.json.gz": {
+      "bytes": 99712
+    },
+    "merchants/2a.json.gz": {
+      "bytes": 92283
+    },
+    "merchants/2b.json.gz": {
+      "bytes": 94601
+    },
+    "merchants/2c.json.gz": {
+      "bytes": 93705
+    },
+    "merchants/2d.json.gz": {
+      "bytes": 94379
+    },
+    "merchants/2e.json.gz": {
+      "bytes": 96974
+    },
+    "merchants/2f.json.gz": {
+      "bytes": 95631
+    },
+    "merchants/30.json.gz": {
+      "bytes": 76808
+    },
+    "merchants/31.json.gz": {
+      "bytes": 89347
+    },
+    "merchants/32.json.gz": {
+      "bytes": 92775
+    },
+    "merchants/33.json.gz": {
+      "bytes": 83414
+    },
+    "merchants/34.json.gz": {
+      "bytes": 86619
+    },
+    "merchants/35.json.gz": {
+      "bytes": 95927
+    },
+    "merchants/36.json.gz": {
+      "bytes": 91988
+    },
+    "merchants/37.json.gz": {
+      "bytes": 89484
+    },
+    "merchants/38.json.gz": {
+      "bytes": 100483
+    },
+    "merchants/39.json.gz": {
+      "bytes": 90013
+    },
+    "merchants/3a.json.gz": {
+      "bytes": 85472
+    },
+    "merchants/3b.json.gz": {
+      "bytes": 96120
+    },
+    "merchants/3c.json.gz": {
+      "bytes": 99123
+    },
+    "merchants/3d.json.gz": {
+      "bytes": 95517
+    },
+    "merchants/3e.json.gz": {
+      "bytes": 83808
+    },
+    "merchants/3f.json.gz": {
+      "bytes": 87573
+    },
+    "merchants/40.json.gz": {
+      "bytes": 94282
+    },
+    "merchants/41.json.gz": {
+      "bytes": 87673
+    },
+    "merchants/42.json.gz": {
+      "bytes": 84375
+    },
+    "merchants/43.json.gz": {
+      "bytes": 80091
+    },
+    "merchants/44.json.gz": {
+      "bytes": 95997
+    },
+    "merchants/45.json.gz": {
+      "bytes": 87124
+    },
+    "merchants/46.json.gz": {
+      "bytes": 92294
+    },
+    "merchants/47.json.gz": {
+      "bytes": 90199
+    },
+    "merchants/48.json.gz": {
+      "bytes": 90098
+    },
+    "merchants/49.json.gz": {
+      "bytes": 87748
+    },
+    "merchants/4a.json.gz": {
+      "bytes": 93154
+    },
+    "merchants/4b.json.gz": {
+      "bytes": 94003
+    },
+    "merchants/4c.json.gz": {
+      "bytes": 81555
+    },
+    "merchants/4d.json.gz": {
+      "bytes": 94009
+    },
+    "merchants/4e.json.gz": {
+      "bytes": 87479
+    },
+    "merchants/4f.json.gz": {
+      "bytes": 86271
+    },
+    "merchants/50.json.gz": {
+      "bytes": 85675
+    },
+    "merchants/51.json.gz": {
+      "bytes": 97100
+    },
+    "merchants/52.json.gz": {
+      "bytes": 94523
+    },
+    "merchants/53.json.gz": {
+      "bytes": 90091
+    },
+    "merchants/54.json.gz": {
+      "bytes": 97636
+    },
+    "merchants/55.json.gz": {
+      "bytes": 99849
+    },
+    "merchants/56.json.gz": {
+      "bytes": 87983
+    },
+    "merchants/57.json.gz": {
+      "bytes": 85912
+    },
+    "merchants/58.json.gz": {
+      "bytes": 95012
+    },
+    "merchants/59.json.gz": {
+      "bytes": 95572
+    },
+    "merchants/5a.json.gz": {
+      "bytes": 96223
+    },
+    "merchants/5b.json.gz": {
+      "bytes": 87518
+    },
+    "merchants/5c.json.gz": {
+      "bytes": 94894
+    },
+    "merchants/5d.json.gz": {
+      "bytes": 85143
+    },
+    "merchants/5e.json.gz": {
+      "bytes": 89137
+    },
+    "merchants/5f.json.gz": {
+      "bytes": 92750
+    },
+    "merchants/60.json.gz": {
+      "bytes": 96019
+    },
+    "merchants/61.json.gz": {
+      "bytes": 93112
+    },
+    "merchants/62.json.gz": {
+      "bytes": 96473
+    },
+    "merchants/63.json.gz": {
+      "bytes": 97728
+    },
+    "merchants/64.json.gz": {
+      "bytes": 95375
+    },
+    "merchants/65.json.gz": {
+      "bytes": 90906
+    },
+    "merchants/66.json.gz": {
+      "bytes": 85780
+    },
+    "merchants/67.json.gz": {
+      "bytes": 93300
+    },
+    "merchants/68.json.gz": {
+      "bytes": 94982
+    },
+    "merchants/69.json.gz": {
+      "bytes": 91680
+    },
+    "merchants/6a.json.gz": {
+      "bytes": 90664
+    },
+    "merchants/6b.json.gz": {
+      "bytes": 92234
+    },
+    "merchants/6c.json.gz": {
+      "bytes": 94791
+    },
+    "merchants/6d.json.gz": {
+      "bytes": 80320
+    },
+    "merchants/6e.json.gz": {
+      "bytes": 93495
+    },
+    "merchants/6f.json.gz": {
+      "bytes": 100580
+    },
+    "merchants/70.json.gz": {
+      "bytes": 94769
+    },
+    "merchants/71.json.gz": {
+      "bytes": 95802
+    },
+    "merchants/72.json.gz": {
+      "bytes": 89957
+    },
+    "merchants/73.json.gz": {
+      "bytes": 86382
+    },
+    "merchants/74.json.gz": {
+      "bytes": 86480
+    },
+    "merchants/75.json.gz": {
+      "bytes": 102898
+    },
+    "merchants/76.json.gz": {
+      "bytes": 91005
+    },
+    "merchants/77.json.gz": {
+      "bytes": 99145
+    },
+    "merchants/78.json.gz": {
+      "bytes": 86896
+    },
+    "merchants/79.json.gz": {
+      "bytes": 88823
+    },
+    "merchants/7a.json.gz": {
+      "bytes": 96940
+    },
+    "merchants/7b.json.gz": {
+      "bytes": 93257
+    },
+    "merchants/7c.json.gz": {
+      "bytes": 86867
+    },
+    "merchants/7d.json.gz": {
+      "bytes": 93512
+    },
+    "merchants/7e.json.gz": {
+      "bytes": 99711
+    },
+    "merchants/7f.json.gz": {
+      "bytes": 88381
+    },
+    "merchants/80.json.gz": {
+      "bytes": 88603
+    },
+    "merchants/81.json.gz": {
+      "bytes": 99531
+    },
+    "merchants/82.json.gz": {
+      "bytes": 89767
+    },
+    "merchants/83.json.gz": {
+      "bytes": 90704
+    },
+    "merchants/84.json.gz": {
+      "bytes": 93493
+    },
+    "merchants/85.json.gz": {
+      "bytes": 87642
+    },
+    "merchants/86.json.gz": {
+      "bytes": 90316
+    },
+    "merchants/87.json.gz": {
+      "bytes": 95862
+    },
+    "merchants/88.json.gz": {
+      "bytes": 92563
+    },
+    "merchants/89.json.gz": {
+      "bytes": 90340
+    },
+    "merchants/8a.json.gz": {
+      "bytes": 91429
+    },
+    "merchants/8b.json.gz": {
+      "bytes": 94024
+    },
+    "merchants/8c.json.gz": {
+      "bytes": 89789
+    },
+    "merchants/8d.json.gz": {
+      "bytes": 97046
+    },
+    "merchants/8e.json.gz": {
+      "bytes": 94872
+    },
+    "merchants/8f.json.gz": {
+      "bytes": 83696
+    },
+    "merchants/90.json.gz": {
+      "bytes": 87038
+    },
+    "merchants/91.json.gz": {
+      "bytes": 87739
+    },
+    "merchants/92.json.gz": {
+      "bytes": 93488
+    },
+    "merchants/93.json.gz": {
+      "bytes": 94697
+    },
+    "merchants/94.json.gz": {
+      "bytes": 88924
+    },
+    "merchants/95.json.gz": {
+      "bytes": 90879
+    },
+    "merchants/96.json.gz": {
+      "bytes": 85288
+    },
+    "merchants/97.json.gz": {
+      "bytes": 92297
+    },
+    "merchants/98.json.gz": {
+      "bytes": 91998
+    },
+    "merchants/99.json.gz": {
+      "bytes": 92690
+    },
+    "merchants/9a.json.gz": {
+      "bytes": 99268
+    },
+    "merchants/9b.json.gz": {
+      "bytes": 93113
+    },
+    "merchants/9c.json.gz": {
+      "bytes": 89857
+    },
+    "merchants/9d.json.gz": {
+      "bytes": 88892
+    },
+    "merchants/9e.json.gz": {
+      "bytes": 87784
+    },
+    "merchants/9f.json.gz": {
+      "bytes": 89966
+    },
+    "merchants/a0.json.gz": {
+      "bytes": 90359
+    },
+    "merchants/a1.json.gz": {
+      "bytes": 90160
+    },
+    "merchants/a2.json.gz": {
+      "bytes": 101495
+    },
+    "merchants/a3.json.gz": {
+      "bytes": 85066
+    },
+    "merchants/a4.json.gz": {
+      "bytes": 97936
+    },
+    "merchants/a5.json.gz": {
+      "bytes": 84496
+    },
+    "merchants/a6.json.gz": {
+      "bytes": 107227
+    },
+    "merchants/a7.json.gz": {
+      "bytes": 89557
+    },
+    "merchants/a8.json.gz": {
+      "bytes": 98716
+    },
+    "merchants/a9.json.gz": {
+      "bytes": 95123
+    },
+    "merchants/aa.json.gz": {
+      "bytes": 105365
+    },
+    "merchants/ab.json.gz": {
+      "bytes": 88104
+    },
+    "merchants/ac.json.gz": {
+      "bytes": 86333
+    },
+    "merchants/ad.json.gz": {
+      "bytes": 90248
+    },
+    "merchants/ae.json.gz": {
+      "bytes": 95664
+    },
+    "merchants/af.json.gz": {
+      "bytes": 94631
+    },
+    "merchants/b0.json.gz": {
+      "bytes": 92856
+    },
+    "merchants/b1.json.gz": {
+      "bytes": 92441
+    },
+    "merchants/b2.json.gz": {
+      "bytes": 93942
+    },
+    "merchants/b3.json.gz": {
+      "bytes": 90154
+    },
+    "merchants/b4.json.gz": {
+      "bytes": 92144
+    },
+    "merchants/b5.json.gz": {
+      "bytes": 92719
+    },
+    "merchants/b6.json.gz": {
+      "bytes": 103014
+    },
+    "merchants/b7.json.gz": {
+      "bytes": 93091
+    },
+    "merchants/b8.json.gz": {
+      "bytes": 95375
+    },
+    "merchants/b9.json.gz": {
+      "bytes": 82842
+    },
+    "merchants/ba.json.gz": {
+      "bytes": 91938
+    },
+    "merchants/bb.json.gz": {
+      "bytes": 92262
+    },
+    "merchants/bc.json.gz": {
+      "bytes": 94459
+    },
+    "merchants/bd.json.gz": {
+      "bytes": 93633
+    },
+    "merchants/be.json.gz": {
+      "bytes": 88445
+    },
+    "merchants/bf.json.gz": {
+      "bytes": 86972
+    },
+    "merchants/c0.json.gz": {
+      "bytes": 85008
+    },
+    "merchants/c1.json.gz": {
+      "bytes": 85392
+    },
+    "merchants/c2.json.gz": {
+      "bytes": 87992
+    },
+    "merchants/c3.json.gz": {
+      "bytes": 89870
+    },
+    "merchants/c4.json.gz": {
+      "bytes": 80462
+    },
+    "merchants/c5.json.gz": {
+      "bytes": 91466
+    },
+    "merchants/c6.json.gz": {
+      "bytes": 103210
+    },
+    "merchants/c7.json.gz": {
+      "bytes": 88525
+    },
+    "merchants/c8.json.gz": {
+      "bytes": 94194
+    },
+    "merchants/c9.json.gz": {
+      "bytes": 92303
+    },
+    "merchants/ca.json.gz": {
+      "bytes": 94825
+    },
+    "merchants/cb.json.gz": {
+      "bytes": 94706
+    },
+    "merchants/cc.json.gz": {
+      "bytes": 92987
+    },
+    "merchants/cd.json.gz": {
+      "bytes": 92988
+    },
+    "merchants/ce.json.gz": {
+      "bytes": 95491
+    },
+    "merchants/cf.json.gz": {
+      "bytes": 90419
+    },
+    "merchants/d0.json.gz": {
+      "bytes": 86493
+    },
+    "merchants/d1.json.gz": {
+      "bytes": 94156
+    },
+    "merchants/d2.json.gz": {
+      "bytes": 91362
+    },
+    "merchants/d3.json.gz": {
+      "bytes": 96256
+    },
+    "merchants/d4.json.gz": {
+      "bytes": 92203
+    },
+    "merchants/d5.json.gz": {
+      "bytes": 97975
+    },
+    "merchants/d6.json.gz": {
+      "bytes": 93046
+    },
+    "merchants/d7.json.gz": {
+      "bytes": 102489
+    },
+    "merchants/d8.json.gz": {
+      "bytes": 90881
+    },
+    "merchants/d9.json.gz": {
+      "bytes": 88785
+    },
+    "merchants/da.json.gz": {
+      "bytes": 88410
+    },
+    "merchants/db.json.gz": {
+      "bytes": 95470
+    },
+    "merchants/dc.json.gz": {
+      "bytes": 90930
+    },
+    "merchants/dd.json.gz": {
+      "bytes": 95899
+    },
+    "merchants/de.json.gz": {
+      "bytes": 91164
+    },
+    "merchants/df.json.gz": {
+      "bytes": 89192
+    },
+    "merchants/e0.json.gz": {
+      "bytes": 97298
+    },
+    "merchants/e1.json.gz": {
+      "bytes": 95699
+    },
+    "merchants/e2.json.gz": {
+      "bytes": 92472
+    },
+    "merchants/e3.json.gz": {
+      "bytes": 87372
+    },
+    "merchants/e4.json.gz": {
+      "bytes": 94663
+    },
+    "merchants/e5.json.gz": {
+      "bytes": 91334
+    },
+    "merchants/e6.json.gz": {
+      "bytes": 105142
+    },
+    "merchants/e7.json.gz": {
+      "bytes": 95779
+    },
+    "merchants/e8.json.gz": {
+      "bytes": 96584
+    },
+    "merchants/e9.json.gz": {
+      "bytes": 92652
+    },
+    "merchants/ea.json.gz": {
+      "bytes": 84318
+    },
+    "merchants/eb.json.gz": {
+      "bytes": 87142
+    },
+    "merchants/ec.json.gz": {
+      "bytes": 91531
+    },
+    "merchants/ed.json.gz": {
+      "bytes": 89316
+    },
+    "merchants/ee.json.gz": {
+      "bytes": 90601
+    },
+    "merchants/ef.json.gz": {
+      "bytes": 87487
+    },
+    "merchants/f0.json.gz": {
+      "bytes": 94672
+    },
+    "merchants/f1.json.gz": {
+      "bytes": 91074
+    },
+    "merchants/f2.json.gz": {
+      "bytes": 88367
+    },
+    "merchants/f3.json.gz": {
+      "bytes": 104283
+    },
+    "merchants/f4.json.gz": {
+      "bytes": 88257
+    },
+    "merchants/f5.json.gz": {
+      "bytes": 93222
+    },
+    "merchants/f6.json.gz": {
+      "bytes": 87718
+    },
+    "merchants/f7.json.gz": {
+      "bytes": 93117
+    },
+    "merchants/f8.json.gz": {
+      "bytes": 92380
+    },
+    "merchants/f9.json.gz": {
+      "bytes": 93068
+    },
+    "merchants/fa.json.gz": {
+      "bytes": 89295
+    },
+    "merchants/fb.json.gz": {
+      "bytes": 95548
+    },
+    "merchants/fc.json.gz": {
+      "bytes": 93842
+    },
+    "merchants/fd.json.gz": {
+      "bytes": 84986
+    },
+    "merchants/fe.json.gz": {
+      "bytes": 92307
+    },
+    "merchants/ff.json.gz": {
+      "bytes": 98458
+    }
+  },
+  "reconciled": true,
+  "publication": {
+    "privateFieldsExcluded": true,
+    "sourceDescriptionsCopied": false,
+    "humanReviewCompleted": false,
+    "defaultIndexable": false
+  }
+}

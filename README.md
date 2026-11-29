@@ -1,5 +1,55 @@
-﻿# 宠物商家公开信源项目
+# 宠物信源目录
 
-本仓库提供中国第三方宠物商家目录的限速采集脚本，以及一份经过脱敏的逐商家数据快照。数据文件、字段、逐站计数和使用限制见 [数据说明](datasets/pet-merchants/README.md)。
+面向养宠人与编辑的公开商家资料检索网站。支持名称、地区、类型组合检索，20 条分页，商家档案、逐商家资料文章、事实对应来源和整理方法。使用 Next.js App Router、React、TypeScript、Tailwind CSS；正文和检索结果在服务端渲染。
 
-采集脚本在 scripts/pet-sources/；安装依赖后可运行 node --test。公开快照只包含采集时点的来源记录，不代表商家在营、资质已核验或全国覆盖完整。原始抓取日志和个人寄养记录没有发布。
+## 本地运行
+
+环境：Node.js 24 与 npm 10。依赖版本固定在 package-lock.json。
+
+```powershell
+npm ci
+npm test
+npm run typecheck
+npm run build
+npm run start -- --port 3000
+```
+
+打开终端输出的本地地址。开发时用 `npm run dev`。运行目录必须是本项目根目录。生产部署需要兼容 Node.js 的 Next.js 运行时，并包含 `data/published/`；本轮没有部署线上服务。
+
+## 数据与文章
+
+- 清洗输入：`data/pet-sources/merchant-full-20261125/cleaned-20261129/`。原始完整输入保留在本地，不进入公开仓库。
+- 公开快照：`data/published/`，包含 100,907 个商家候选对象、同数量档案与资料文章。来源对象不等于核实后的独立在营企业。
+- 商家目录：`catalog.json.gz`；详情与文章：`merchants/{ID末两位}.json.gz`；清单：`manifest.json`。每篇文章有独立 `/articles/{id}` 地址，并持久化在对应商家分片。
+- 文章应用 `seo-content` 2.5.0 的 E-E-A-T、Who/How/Why 规范，以程序逐条组织已有事实、逐字段出处、缺失说明与分类核对清单。生成模式为 `evidence_rules`，不是逐篇大模型 API 调用或人工审核；不会编造经历、专家身份、认证、评分和推荐。
+- 私人寄养隔离表、电话邮箱、个人联系人、法定代表人、精确坐标、原始日志、来源介绍全文和来源文章全文均不进入公开投影。完整清洗数据没有被删改。
+- 全站默认 `noindex`。没有配置生产域名、canonical 或 sitemap；正式索引应先完成内容复核及生产发布配置。
+
+构建器不会覆盖既有目录。更新时生成到新目录，先验证再切换；保留旧目录用于回滚。冻结输入不可变，新的采集应使用新快照。
+
+```powershell
+node scripts/site/build-data.mjs --kind pet --input data/pet-sources/merchant-full-20261125/cleaned-20261129 --output data/published-next
+node scripts/site/verify-data.mjs --root data/published-next --input data/pet-sources/merchant-full-20261125/cleaned-20261129 --builder scripts/site/build-data.mjs
+```
+
+已提交公开快照可直接用于运行；重新构建需要本地完整清洗输入。构建拒绝坏行、截断 JSONL、重复 ID 和断链关系；校验器独立检查数量、文章覆盖、输入哈希及隐私字段。内容规范见 [文章规范](docs/content/merchant-article-standard.md)，实现方案见 [架构蓝图](docs/architecture/source-sites-2026-11-29.md)。
+
+## 路由
+
+| 路由 | 用途 |
+| --- | --- |
+| `/` | GET 检索；参数 q、province、type、page |
+| `/regions` | 地区索引 |
+| `/merchants/{id}` | 商家档案及来源 |
+| `/articles/{id}` | 对应商家的资料文章 |
+| `/methodology` | 数据范围、清洗方法和核对方法 |
+
+本地爬虫位于 `scripts/pet-sources/`，与网站运行路径独立；网站不在请求过程中发起远程采集。
+
+远程仓库原有的脱敏逐来源快照保留在 `datasets/pet-merchants/`，其字段和使用限制见该目录 README；它是较早的来源记录快照，不是本站当前清洗后的商家主表。
+
+## 图片与发布范围
+
+`public/directory-photo.jpg` 来自 Unsplash 图片地址 `https://images.unsplash.com/photo-1548199973-03cce0bbc87b`，用于宠物主题配图，页面明确不是商家实拍。本轮未核实摄影作者身份，未虚构署名；正式发布前可替换为自有授权素材。
+
+本项目推送到用户指定的 `dong537/cute`。殡葬站是独立的本地项目，本轮不推送。测试与浏览器验收记录另见 `docs/verification/`。
