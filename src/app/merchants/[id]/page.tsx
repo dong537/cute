@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, ArrowUpRight, FileText } from 'lucide-react';
 import { getMerchant, getConfig } from '@/lib/directory';
-import { FactGroup, MerchantArticleLink, MerchantHeading, ReviewNotice, SourceList } from '@/components/merchant-parts';
+import { FactGroup, MerchantArticleLink, MerchantHeading, QualityFlags, ReviewNotice, SourceList } from '@/components/merchant-parts';
 
 export const dynamic = 'force-dynamic';
 type Props = { params: Promise<{ id: string }> };
@@ -25,6 +25,7 @@ export default async function MerchantPage({ params }: Props) {
       <section className="content-section"><div className="section-heading"><h2>基础资料</h2><span>来源陈述</span></div>
         <dl className="facts-grid"><FactGroup label="商业地址" values={merchant.addresses} /><FactGroup label="类别与服务" values={[...new Set([...merchant.categories, ...merchant.services])]} /><FactGroup label="营业时间" values={merchant.hours} /><FactGroup label="登记日期" values={merchant.registeredDates} /><FactGroup label="注册资本" values={merchant.registeredCapitals} /><FactGroup label="经营 / 许可业务范围" values={merchant.scopes} /></dl>
       </section>
+      <QualityFlags merchant={merchant} />
       <MerchantArticleLink merchant={merchant} />
       {config.kind === 'funeral' && merchant.relatedProductIds.length > 0 && <section className="content-section"><div className="section-heading"><h2>相关产品</h2><span>{merchant.relatedProductIds.length} 项来源关联</span></div><p>来源页面明确关联了该机构与产品。产品价格和供货状态请向来源核实。</p><Link href={'/products?business=' + encodeURIComponent(merchant.id)} className="text-link">查看关联产品<ArrowUpRight size={15} aria-hidden="true" /></Link></section>}
       <SourceList merchant={merchant} />

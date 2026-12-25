@@ -140,6 +140,12 @@ small { font-size: 12px; }
 .fact-group dd > span { display: block; margin-bottom: 4px; }
 .fact-group dd > span:last-child { margin-bottom: 0; }
 .fact-group .not-provided { color: #939991; font-size: 12px; }
+.quality-section { background: var(--soft); padding: 23px 20px 5px; border-top: 0; }
+.quality-section .section-heading { margin-bottom: 16px; }
+.quality-list { list-style: none; display: grid; gap: 9px; }
+.quality-flag { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid #e1e8e2; font-size: 12px; }
+.quality-flag strong { color: var(--ink); font-weight: 550; }
+.quality-flag span { color: var(--muted); font-size: 11px; }
 .article-entry { border-block: 1px solid var(--line); padding: 26px 0; margin-bottom: 38px; }
 .article-entry h2 { font-size: 19px; margin-block: 8px 12px; }
 .article-entry h2 a:hover { color: var(--accent); }
@@ -243,6 +249,7 @@ small { font-size: 12px; }
   .list-column-heading > span:last-child { text-align: right; }
   .merchant-list { border-top: 0; }
   .facts-grid { grid-template-columns: minmax(0, 1fr); }
+  .quality-flag { grid-template-columns: minmax(0, 190px) minmax(0, 1fr); gap: 14px; }
   .fact-group { grid-template-columns: 160px minmax(0, 1fr); }
   .merchant-heading h1 { font-size: 32px; }
   .article-heading h1 { font-size: 31px; }

@@ -33,6 +33,33 @@ export function FactGroup({ label, values }: { label: string; values: string[] }
   return <div className="fact-group"><dt>{label}</dt><dd>{values.length ? values.map((value, i) => <span key={i}>{value}</span>) : <span className="not-provided">来源未提供</span>}</dd></div>;
 }
 
+const qualityFlagLabels: Record<string, string> = {
+  missing_description: '缺少简介',
+  missing_public_phone: '未提供公开电话',
+  registration_or_license_claims_unverified: '登记或许可信息未核验',
+  merchant_name_removed_from_category: '类别字段含商家名称，已移出分类',
+  locality_missing_merge_rejected: '地区信息不足，未合并重复对象',
+  region_conflict_merge_rejected: '地区信息冲突，未合并重复对象',
+  phone_missing_area_code: '电话缺少区号',
+  same_site_distinct_urls_not_merged: '同站点不同网址未合并',
+  missing_address: '缺少地址',
+  mislabeled_phone_field: '电话字段标记异常',
+  hotline_ownership_unverified: '热线归属未核验',
+  invalid_or_masked_phone: '电话无效或已隐藏',
+  detail_failed: '详情页采集失败',
+  address_contains_hours: '地址字段包含营业时间',
+  phone_embedded_in_address: '电话信息出现在地址字段',
+};
+
+export function QualityFlags({ merchant }: { merchant: NonNullable<Merchant> }) {
+  const flags = [...new Set(merchant.qualityFlags)];
+  return <section className="content-section quality-section" aria-labelledby="quality-title">
+    <div className="section-heading"><h2 id="quality-title">资料完整性</h2><span>{flags.length ? `${flags.length} 项提示` : '暂无提示'}</span></div>
+    {flags.length ? <ul className="quality-list">{flags.map(flag => <li key={flag} className="quality-flag"><strong>{qualityFlagLabels[flag] ?? flag}</strong><span>{flag === 'registration_or_license_claims_unverified' ? '来源页面有相关陈述，本站未独立核验。' : flag === 'detail_failed' ? '当前公开详情未成功获取。' : '该字段在公开来源中缺失或需要进一步核对。'}</span></li>)}</ul> : <p className="muted">当前对象未发现额外的结构化完整性提示。</p>}
+    <p className="small-note">完整性提示来自公开资料清洗结果，不代表对商家经营状态或资质的判断。</p>
+  </section>;
+}
+
 export function ArticleSections({ merchant }: { merchant: NonNullable<Merchant> }) {
   return <div className="article-content">{merchant.article.sections.map((section, i) => <section key={i}>
     <h2>{section.heading}</h2>{section.paragraphs.map((paragraph, n) => <p key={n}>{paragraph}</p>)}

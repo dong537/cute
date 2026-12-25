@@ -53,3 +53,9 @@ node scripts/site/verify-data.mjs --root data/published-next --input data/pet-so
 `public/directory-photo.jpg` 来自 Unsplash 图片地址 `https://images.unsplash.com/photo-1548199973-03cce0bbc87b`，用于宠物主题配图，页面明确不是商家实拍。本轮未核实摄影作者身份，未虚构署名；正式发布前可替换为自有授权素材。
 
 本项目推送到用户指定的 `dong537/cute`。殡葬站是独立的本地项目，本轮不推送。测试与浏览器验收记录另见 `docs/verification/`。
+
+## 生产部署与持续交付
+
+项目包含 Ubuntu 部署脚本和 GitHub Actions 工作流。首次部署前，在服务器上以 root 运行 `deploy/bootstrap-ubuntu.sh`，它会安装 Node.js 24、Nginx 和 systemd 服务。之后在仓库的 Actions secrets 中配置 `DEPLOY_HOST`、`DEPLOY_USER`、`DEPLOY_PORT` 和 `DEPLOY_SSH_KEY`。推送 `master` 会上传新的源码快照，在服务器构建并重启 `cute.service`，随后通过本机 3000 端口健康检查。
+
+工作流不会把私钥写入仓库。服务器的 SSH 用户必须具备无密码 `sudo` 权限，且部署公钥已写入该用户的 `~/.ssh/authorized_keys`。
