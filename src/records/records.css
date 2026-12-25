@@ -1,0 +1,419 @@
+.public a:hover {
+  color: var(--blue);
+}
+.public
+  :where(
+    .brandname,
+    nav a,
+    .comparelink,
+    .my,
+    .searchtabs a,
+    .quick a,
+    .head a,
+    .link,
+    .source,
+    .price-row,
+    .outline,
+    .correct,
+    .primary,
+    .stamp,
+    .question,
+    .intro,
+    .notice,
+    .pages,
+    .profile-nav,
+    .line
+  ) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.public :is(.brandname, .my, .primary, .outline, .pages, .quick a) {
+  justify-content: center;
+}
+.public :is(.my, .comparelink, nav a) {
+  white-space: nowrap;
+}
+.public .city {
+  max-width: 118px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.public nav a {
+  height: 100%;
+  font-size: 15px;
+  font-weight: 500;
+  position: relative;
+}
+.public .searchtabs a {
+  position: relative;
+  font-size: 16px;
+  font-weight: 600;
+  padding-bottom: 6px;
+}
+.public .quick a {
+  gap: 13px;
+  border-right: 1px solid var(--line);
+}
+.public .quick a:last-child {
+  border: 0;
+}
+.public .quick a:hover .tile {
+  transform: translateY(-3px);
+}
+.public .head a,
+.public .source {
+  font-size: 13px;
+}
+.public .price-row {
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.public .price-row b {
+  color: #5279ad;
+  font-weight: 500;
+}
+.public .meta {
+  margin: 4px 0;
+}
+.public .meta svg {
+  flex: none;
+}
+.public .primary:hover {
+  color: white;
+}
+.public .hcard .flexrow,
+.public .intro .flexrow {
+  flex-wrap: nowrap;
+}
+.public .intro h1 {
+  font-size: 28px;
+}
+.public .profile {
+  padding-top: 25px;
+}
+.crumb {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 18px;
+}
+.overview {
+  padding: 30px;
+  background: linear-gradient(120deg, #fff 50%, #eff6ff);
+}
+.public .intro {
+  gap: 18px;
+}
+.intro .tags {
+  margin-top: 9px;
+}
+.public .stamp {
+  color: var(--muted);
+  font-size: 13px;
+}
+.atglance {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 0.8fr;
+  gap: 25px;
+  margin: 24px 0;
+  padding: 24px 0;
+  border-block: 1px solid var(--line);
+}
+.atglance > div {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.atglance > div > svg {
+  color: var(--blue);
+  width: 20px;
+  flex: none;
+}
+.atglance b {
+  display: block;
+  margin: 5px 0;
+  color: var(--ink);
+  font-size: 16px;
+}
+.atglance .link,
+.correct {
+  font-size: 13px;
+}
+.public .profile-nav {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg);
+  padding: 19px 0;
+  gap: 32px;
+  font-size: 15px;
+  overflow: auto;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.profile [id] {
+  scroll-margin-top: 70px;
+}
+.public dl > div {
+  display: grid;
+  grid-template-columns: 115px 1fr;
+  gap: 10px;
+  border-bottom: 1px solid var(--line);
+  padding: 12px 0;
+}
+.public dt {
+  color: var(--muted);
+}
+.public dd,
+.public .evidence-box,
+.public .soft {
+  overflow-wrap: anywhere;
+}
+.public .notice {
+  align-items: flex-start;
+  background: #fff7e9;
+  color: #88622e;
+  padding: 12px 16px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.public .notice svg {
+  flex: none;
+  margin-top: 2px;
+}
+.public .question {
+  gap: 13px;
+}
+.question span {
+  color: var(--blue);
+  font-size: 15px;
+  font-weight: 650;
+}
+.has-info,
+.pending {
+  color: #138565;
+  background: #e8f9f3;
+  padding: 2px 9px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+.pending {
+  color: #78899f;
+  background: #f3f5f9;
+}
+.neighbor {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.evidence-box {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 17px;
+}
+.public summary {
+  cursor: pointer;
+  color: var(--blue);
+  margin: 12px 0;
+}
+.city-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.public dialog :is(input, textarea, select) {
+  display: block;
+  background: #f8faff;
+  border: 1px solid #dfe8f4;
+  border-radius: 8px;
+  padding: 10px;
+  width: 100%;
+  margin: 6px 0;
+}
+.public .line {
+  justify-content: space-between;
+}
+.public .go {
+  background: var(--blue);
+  padding: 10px 16px;
+  color: white;
+  border-radius: 8px;
+}
+.city-options {
+  max-height: 52vh;
+  overflow: auto;
+}
+.city-options a {
+  display: flex;
+  gap: 10px;
+}
+.public .cards > .hcard {
+  height: 100%;
+}
+.public .hcard .grow {
+  display: flex;
+  flex-direction: column;
+}
+.public .hcard .footline {
+  margin-top: auto;
+}
+.public .hcard .meta:last-of-type {
+  margin-bottom: 10px;
+}
+.public .hcard .meta + .meta {
+  margin-bottom: 13px;
+}
+.public .public-note {
+  color: var(--muted);
+}
+.public .head a.link {
+  display: inline-flex;
+}
+@media (max-width: 1100px) {
+  .public nav a {
+    font-size: 14px;
+  }
+  .public .quick a {
+    gap: 7px;
+  }
+}
+@media (max-width: 900px) {
+  .public .quick a {
+    flex-direction: column;
+  }
+  .atglance {
+    grid-template-columns: 1fr 1fr;
+  }
+  .public .profile-nav {
+    gap: 19px;
+  }
+  .public .intro h1 {
+    font-size: 23px;
+  }
+}
+@media (max-width: 660px) {
+  .public nav a {
+    font-size: 13px;
+  }
+  .public .quick a {
+    border: 0;
+    gap: 4px;
+  }
+  .public .city {
+    max-width: 70px;
+  }
+  .public .searchtabs a {
+    font-size: 14px;
+  }
+  .public .profile-nav {
+    font-size: 13px;
+    gap: 16px;
+    padding: 14px 0;
+  }
+  .public .profile {
+    padding-top: 15px;
+  }
+  .public .intro {
+    gap: 9px;
+    align-items: flex-start;
+  }
+  .public .intro h1 {
+    font-size: 19px;
+  }
+  .overview {
+    padding: 16px;
+  }
+  .atglance {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    margin: 16px 0;
+    padding: 16px 0;
+  }
+  .atglance b {
+    font-size: 14px;
+  }
+  .public .intro .clinic-logo {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+  }
+  .public .overview .primary {
+    font-size: 13px;
+    padding: 8px 11px;
+  }
+  .public .profile dl > div {
+    grid-template-columns: 86px 1fr;
+  }
+  .public .hcard .source {
+    max-width: 42%;
+    font-size: 11px;
+  }
+  .public .profile .stamp {
+    font-size: 11px;
+  }
+  .public .profile .intro .tags {
+    gap: 6px;
+  }
+  .public .pages {
+    font-size: 12px;
+  }
+  .public .pages .outline {
+    padding: 5px 9px;
+  }
+  .public .head a {
+    font-size: 12px;
+  }
+  .public .title {
+    max-width: none;
+  }
+  .public .hcard .meta {
+    font-size: 12px;
+  }
+}
+
+.public .clinic-logo svg {
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+}
+.public .intro .tags {
+  margin-top: 9px;
+}
+.public .title {
+  display: inline;
+}
+.public .price-row {
+  display: flex;
+}
+.public .city-options a {
+  overflow-wrap: anywhere;
+}
+.public .profile-nav a {
+  flex: none;
+}
+.public .flexrow > .title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.public .hcard .title {
+  flex: 1;
+}
+.public .intro .flexrow h1 {
+  min-width: 0;
+}
+.region-row {display:grid;grid-template-columns:58px 1fr;align-items:start;gap:10px;padding:12px 0}
+.region-row + .region-row {border-top:1px solid var(--line)}
+.region-row:last-child {padding-bottom:0}
+.region-row>b {line-height:32px;color:var(--ink)}
+.region-row .tags {display:flex;flex-wrap:wrap;align-items:center;gap:5px 7px;margin:0}
+.region-row a {display:inline-flex;gap:5px;align-items:center;font-size:14px;line-height:22px;padding:5px 10px;border-radius:7px;white-space:nowrap}
+.region-row a:hover {background:#f4f8ff}
+.region-row a.selected {background:#eaf2ff;color:var(--blue);font-weight:600}
+.region-row span {font-size:12px;opacity:.75}
+#filters + .head {flex-wrap:wrap}
+#filters + .head .tags {gap:18px}
+@media(max-width:660px){
+  .region-row {grid-template-columns:38px 1fr;gap:4px}
+  .region-row .tags {gap:3px}
+  .region-row a {font-size:13px;padding:5px 7px}
+}

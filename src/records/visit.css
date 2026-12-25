@@ -1,0 +1,42 @@
+.clinic-directory { margin-bottom:24px }
+.clinic-directory h2, .roster-row, .charge-row {display:flex; align-items:center; gap:12px}
+.clinic-directory h2 svg {color:var(--blue)}
+.clinic-directory .sample {color:#985409; background:#fff2dd; padding:3px 9px; font-size:12px; border-radius:6px}
+.roster-row,.charge-row {border-top:1px solid var(--line);padding-top:16px}
+.roster-row .avatar {width:50px;height:50px;font-size:21px}
+.roster-row h3 small {display:inline;font-weight:400;margin-left:6px}
+.roster-row .tags {margin-top:6px}
+.roster-time,.charge-row strong {margin-left:auto;text-align:right}
+.charge-row strong {color:#cb5a1b;white-space:nowrap}
+.charge-row .badge {flex:none}
+@media(max-width:660px){
+  .roster-row {flex-wrap:wrap}
+  .roster-time {width:100%;text-align:left;display:flex;justify-content:space-between;font-size:13px}
+  .charge-row {display:grid;grid-template-columns: auto 1fr;gap:6px 10px}
+  .charge-row strong {grid-column:2;margin-left:0;text-align:left}
+  .clinic-directory h2 {font-size:17px;gap:6px}
+}
+.roster-row {position:relative;padding-bottom:6px}
+.roster-arrow {flex:none;color:#8198b7}
+.roster-row:hover h3,.roster-row:hover .roster-arrow {color:var(--blue)}
+.roster-row:hover {background:#f6faff}
+.doctor-week {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.doctor-week>div {display:grid;text-align:center;gap:6px;background:var(--bg);padding:12px 0;border-radius:9px;color:var(--muted)}
+.doctor-week span {font-size:12px}
+.doctor-week .duty {background:var(--soft);color:#235dbd}
+.colleague {display:flex;align-items:center;gap:12px}
+.colleague .avatar {width:44px;height:44px;font-size:18px}
+.colleague svg {margin-left:auto}
+.doctor-profile .head {flex-wrap:wrap;gap:8px}
+@media(max-width:1050px){
+ .doctor-week {grid-template-columns:repeat(auto-fit,minmax(88px,1fr))}
+}
+@media(max-width:660px){
+ .roster-arrow {position:absolute;right:0;top:31px}
+ .doctor-week {grid-template-columns:1fr}
+ .doctor-week>div {display:flex;justify-content:space-between;padding:8px 14px}
+ .doctor-week span {font-size:14px}
+}
+.charge-row {scroll-margin-top:95px}
+.charge-row:target {background:#f2f7ff}
+.journey .searchbox button {flex:none}

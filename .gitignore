@@ -22,3 +22,6 @@ data/published-next/
 !/data/published/
 output/github-delivery/
 *.tmp
+!/data/hospital-index.json.gz
+
+/.deploy/

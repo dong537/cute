@@ -1,30 +1,142 @@
+'use client';
 import Link from 'next/link';
-import { ArrowUpRight, Leaf, PawPrint } from 'lucide-react';
-import { getConfig } from '@/lib/directory';
-
-export function SiteHeader() {
-  const config = getConfig();
-  const Mark = config.kind === 'pet' ? PawPrint : Leaf;
-  return <header className="site-header">
-    <div className="header-inner">
-      <Link href="/" className="brand" aria-label={config.name + '首页'}>
-        <span className="brand-mark"><Mark size={24} strokeWidth={1.7} aria-hidden="true" /></span>
-        <span><strong>{config.name}</strong><small>{config.kind === 'pet' ? '宠物商家信源目录' : '殡葬行业信源目录'}</small></span>
-      </Link>
-      <nav className="primary-nav" aria-label="主导航">
-        <Link href="/">商家目录</Link><Link href="/regions">地区索引</Link>
-        {config.kind === 'funeral' && <><Link href="/products">产品目录</Link><Link href="/news">行业资讯</Link></>}
-        <Link href="/methodology">资料说明<ArrowUpRight size={13} aria-hidden="true" /></Link>
-      </nav>
-    </div>
-  </header>;
+import { usePathname } from 'next/navigation';
+import { Bookmark, X, Trash2, ArrowUpRight } from 'lucide-react';
+import { useRef, useSyncExternalStore } from 'react';
+const key = 'pet-saved-v1';
+type Saved = { id: string; name: string };
+function subscribe(fn: () => void) {
+  window.addEventListener('storage', fn);
+  return () => window.removeEventListener('storage', fn);
 }
-
+function useSaved(): Saved[] {
+  const value = useSyncExternalStore(
+    subscribe,
+    () => localStorage.getItem(key),
+    () => null,
+  );
+  try {
+    return JSON.parse(value || '[]');
+  } catch {
+    return [];
+  }
+}
+function save(rows: Saved[]) {
+  try {
+    localStorage.setItem(key, JSON.stringify(rows));
+    window.dispatchEvent(new Event('storage'));
+  } catch {
+    alert('无法保存，请允许浏览器使用本地存储。');
+  }
+}
+export function Favorite({ id, name }: { id: string; name: string }) {
+  const rows = useSaved(),
+    active = rows.some((r) => r.id === id);
+  return (
+    <button
+      className="favorite"
+      title={active ? '取消收藏' : '收藏医院'}
+      aria-label={(active ? '取消收藏' : '收藏') + name}
+      aria-pressed={active}
+      onClick={() =>
+        save(active ? rows.filter((r) => r.id !== id) : [{ id, name }, ...rows])
+      }
+    >
+      <Bookmark size={20} fill={active ? 'currentColor' : 'none'} />
+    </button>
+  );
+}
+export function SiteHeader() {
+  const path = usePathname(),
+    modal = useRef<HTMLDialogElement>(null),
+    saved = useSaved();
+  return (
+    <header className="top">
+      <div className="wrap top-in">
+        <Link className="wordmark" href="/">
+          <img src="/icon.svg" width="39" height="39" alt="" />
+          宠医信源
+        </Link>
+        <nav>
+          {[
+            ['/', '医院查询'],
+            ['/regions', '地区索引'],
+            ['/methodology', '信源说明'],
+          ].map(([href, name]) => (
+            <Link
+              key={href}
+              href={href}
+              aria-current={
+                path === href ||
+                (href === '/' && /^\/(articles|merchants)/.test(path))
+                  ? 'page'
+                  : undefined
+              }
+            >
+              {name}
+            </Link>
+          ))}
+        </nav>
+        <button className="saved" onClick={() => modal.current?.showModal()}>
+          <Bookmark size={17} />
+          我的收藏{saved.length ? ' ' + saved.length : ''}
+        </button>
+        <dialog
+          ref={modal}
+          className="saved-modal"
+          onClick={(e) => {
+            if (e.target === modal.current) modal.current.close();
+          }}
+        >
+          <div>
+            <div className="line">
+              <h2>我的收藏</h2>
+              <button onClick={() => modal.current?.close()} aria-label="关闭">
+                <X />
+              </button>
+            </div>
+            <p>收藏仅保存在当前浏览器中。</p>
+            {saved.length ? (
+              saved.map((r) => (
+                <div className="saved-row" key={r.id}>
+                  <Link
+                    onClick={() => modal.current?.close()}
+                    href={'/merchants/' + r.id}
+                  >
+                    {r.name}
+                  </Link>
+                  <button
+                    aria-label={'移除' + r.name}
+                    onClick={() =>
+                      save(saved.filter((item) => item.id !== r.id))
+                    }
+                  >
+                    <Trash2 size={17} />
+                  </button>
+                </div>
+              ))
+            ) : (
+              <div className="blank">点击医院旁的书签即可收藏</div>
+            )}
+          </div>
+        </dialog>
+      </div>
+    </header>
+  );
+}
 export function SiteFooter() {
-  const config = getConfig();
-  return <footer className="site-footer"><div className="footer-inner">
-    <div><strong>{config.name}</strong><p>来源可查，事实有据。</p></div>
-    <p className="footer-note">第三方公开资料的时间快照。商家经营状态、服务范围及资质请向原始来源与商家核实。</p>
-    <Link href="/methodology">来源与纠错<ArrowUpRight size={14} aria-hidden="true" /></Link>
-  </div></footer>;
+  return (
+    <footer className="site-footer">
+      <div className="footer-inner">
+        <strong>宠医信源</strong>
+        <p>
+          资料来自公开页面，可能重复或过期。就诊前请向医院确认资质、服务与接诊时间。
+        </p>
+        <Link href="/methodology">
+          信源说明
+          <ArrowUpRight size={15} />
+        </Link>
+      </div>
+    </footer>
+  );
 }

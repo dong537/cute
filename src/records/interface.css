@@ -1,0 +1,116 @@
+.public{
+ --ink:#152b48;--text:#405574;--blue:#2166eb;--line:#e2e9f2;--muted:#617591;--bg:#f5f7fb;
+ background:var(--bg);font-size:14px;font-variant-numeric:tabular-nums
+}
+.public .frame{width:min(1200px,92%)}
+.public header{position:sticky;top:0;z-index:10;background:#fffffff5;backdrop-filter:blur(16px);border-bottom:1px solid var(--line);box-shadow:none}
+.public .nav{height:68px;gap:clamp(13px,1.65vw,28px)}
+.public .brandname{font-size:21px;letter-spacing:0;white-space:nowrap}
+.public .brandname img{width:34px;height:34px}
+.public .city{padding:6px 9px;background:#f4f7fc;border-radius:8px}
+.public nav{margin-left:10px;gap:clamp(18px,2.1vw,34px)}
+.public nav a{color:#344965}
+.public nav a.current:after{width:100%;height:3px;left:0}
+.public .my{border-radius:8px;background:#f0f5ff}
+.public .admin-link{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px;white-space:nowrap}
+.public .admin-link:hover{color:var(--blue)}
+.public .banner{background:linear-gradient(110deg,#eff6ff,#e0efff 58%,#d0e7ff)}
+.public .hero-content{min-height:364px;padding-bottom:32px}
+.public .hero-text h1{font-size:clamp(29px,3.05vw,42px);letter-spacing:-.6px}
+.public .hero-text>p{margin:8px 0 22px;font-size:15px;color:#486483}
+.public .hero-content>img{width:47%;right:0;bottom:28px}
+.public .searchtabs{gap:24px;margin-bottom:10px}
+.public .searchtabs button{font-size:15px;color:#4a6483;padding-bottom:6px}
+.public .searchtabs .active{color:var(--blue)}
+.public .searchtabs .active:after{width:22px;bottom:0;left:calc(50% - 11px)}
+.public .searchbox{border:1px solid #dce6f4;border-radius:12px;padding:6px 6px 6px 17px;box-shadow:none;background:#f8faff;transition:box-shadow .18s,border-color .18s}
+.public .hero-text .searchbox{background:white;box-shadow:0 8px 26px #284f9214}
+.public .searchbox:focus-within{background:white;border-color:#75a6ff;box-shadow:0 0 0 4px #2570f014}
+.public .searchbox button{padding:11px 25px;flex:none;font-size:15px}
+.public .hotwords{gap:14px;margin-top:12px}
+.public .hotwords a{font-size:13px;color:#395c84}
+.public .hotwords a:hover{color:var(--blue);text-decoration:underline}
+.public .home{margin-top:-30px}
+.public :is(.panel,.hcard){border-radius:14px;border-color:var(--line);box-shadow:0 2px 5px #16315d04}
+.public .quick{box-shadow:0 7px 22px #2648750a;margin-bottom:28px;padding:22px 0}
+.public .quick b{font-size:16px}
+.public .quick .tile{width:46px;height:46px;border-radius:13px}
+.public :is(.hcard,.linked-doctor){transition:border-color .18s,box-shadow .18s}
+.public :is(.hcard,.linked-doctor):hover{border-color:#b3cbf3;box-shadow:0 6px 20px #2648750b}
+.public .hcard .title,.public .linked-doctor .title{font-size:17px;line-height:1.55}
+.public .hcard .meta{align-items:baseline;gap:7px;line-height:1.55;margin:7px 0;color:#536984}
+.public .meta svg{transform:translateY(2px)}
+.public .hcard .footline{border-top:1px solid #edf1f7;padding-top:14px;margin-top:15px}
+.public .footline .link{font-weight:600;white-space:nowrap}
+.public .hcard .clinic-logo{border-radius:13px;width:46px;height:46px}
+.public .badge,.public .urgent{border-radius:6px;font-size:12px;padding:2px 9px}
+.public .sub{padding-top:24px}
+.public .sub>h1{font-size:26px;margin:7px 0 20px;letter-spacing:-.4px}
+.public h2{font-size:19px}
+.public .region-row{padding:10px 0}
+.public .region-row:last-child{padding-bottom:0}
+.public .region-row .tags{gap:4px 6px}
+.public .region-row a{color:#435775;border-radius:7px}
+.public .region-row a:hover,.public .region-row .selected{color:var(--blue);background:#ebf2ff}
+.public .region-row a.selected{font-weight:650}
+.public .region-row b{color:#526783}
+.public .region-row span{font-variant-numeric:tabular-nums}
+.public .profile-nav{top:68px;background:white;box-shadow:0 1px 0 var(--line);padding:16px 22px;border-radius:12px;margin:16px 0;font-size:14px}
+.public .profile [id],.public #filters{scroll-margin-top:145px}
+.public .profile-nav a:hover,.public .profile-nav a:focus-visible{color:var(--blue)}
+.public .profile .overview{border-top:3px solid #679bff}
+.public .charge-row strong{font-variant-numeric:tabular-nums}
+.public .sim-bar{background:#fff7e9;color:#87551f;border-radius:10px}
+.public .story:hover,.public .neighbor:hover,.public .roster-row:hover{background:#f6f9ff}
+.public .learn-tools .active,.public .choice-row .active{color:var(--blue);background:#eaf2ff}
+.public .prosepet p{line-height:1.95;color:#374d68}
+.public .empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:48px 20px}
+.public :is(a,button,select):focus-visible{outline:3px solid #83b4ff;outline-offset:3px}
+.public .primary:active,.ops .solid:active{transform:translateY(1px)}
+.public .pages a{min-height:36px;border-radius:8px}
+.public .pages a:hover{background:#eaf2ff}
+.public footer{padding-block:26px}
+@media(max-width:1090px){.public .admin-link span{display:none}.public .nav{gap:12px}.public nav{gap:16px;margin-left:0}.public .quick a{gap:7px}.public .quick b{font-size:14px}}
+@media(max-width:900px){
+ .public .nav{height:auto;row-gap:4px;padding-top:10px}
+ .public nav{margin:0;gap:10px}
+ .public header{position:relative;z-index:4}
+ .public .profile-nav{top:0;padding:14px 16px}
+ .public .profile [id],.public #filters{scroll-margin-top:70px}
+ .public .hero-content{min-height:325px}
+ .public .hero-content>img{width:42%}
+ .public .hero-text h1{font-size:clamp(23px,3.3vw,29px)}
+ .public .quick small{display:none}
+ .public .hero-text>p{font-size:13px}
+}
+@media(max-width:660px){
+ .public .nav{gap:8px;row-gap:4px}
+ .public .brandname{font-size:17px;gap:5px}
+ .public .brandname img{width:28px;height:28px}
+ .public .city,.public .my{padding:5px;font-size:12px}
+ .public .my svg{display:none}
+ .public .comparelink{font-size:12px;gap:3px}
+ .public .hero-content{padding:30px 0 42px;min-height:0}
+ .public .hero-content>img{width:39%;top:14px;right:-4%}
+ .public .hero-text h1{font-size:clamp(19px,5.3vw,26px)}
+ .public .searchtabs{margin:21px 0 9px;gap:18px}
+ .public .searchtabs button{font-size:14px}
+ .public .searchbox{padding:4px 4px 4px 10px;gap:6px}
+ .public .searchbox button{padding:9px 15px;font-size:14px}
+ .public .searchbox button svg{display:none}
+ .public .hotwords{gap:10px}
+ .public .hotwords a{font-size:12px}
+ .public .home{margin-top:-22px}
+ .public .quick{padding:14px 0;margin-bottom:22px}
+ .public .quick b{font-size:12px}
+ .public .quick .tile{width:38px;height:38px}
+ .public .sub>h1{font-size:23px;margin:4px 0 14px}
+ .public h2{font-size:17px}
+ .public .region-row .tags{gap:2px}
+ .public .hcard .title{font-size:16px}
+ .public .profile-nav{gap:18px}
+ .public .learn-tools .searchbox button{display:none}
+ .public .panel:not(.quick),.public .hcard{padding:16px}
+ .public .footline{flex-wrap:wrap}
+}
+@media(prefers-reduced-motion:reduce){.public *,.ops *{transition:none!important;animation:none!important}html{scroll-behavior:auto}}

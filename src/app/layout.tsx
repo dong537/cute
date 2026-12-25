@@ -1,18 +1,18 @@
-import type { Metadata } from 'next';
-import { getConfig } from '@/lib/directory';
-import { SiteFooter, SiteHeader } from '@/components/site-shell';
 import './globals.css';
-
-export function generateMetadata(): Metadata {
-  const config = getConfig();
-  return { title: { default: config.name, template: '%s | ' + config.name }, description: config.description,
-    robots: { index: false, follow: true } };
-}
-
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const config = getConfig();
-  return <html lang="zh-CN"><body data-kind={config.kind}>
-    <a className="skip-link" href="#main-content">跳到主要内容</a>
-    <SiteHeader /><main id="main-content">{children}</main><SiteFooter />
-  </body></html>;
+import '../prototype/ui.css';
+import '../records/records.css';
+import '../records/experience.css';
+import '../records/visit.css';
+import '../records/interface.css';
+export const metadata = {
+  title: '宠医信源 · 全国宠物医院目录',
+  description: '查询宠物医院公开资料、营业时间和原始出处。',
+  robots: { index: false, follow: false },
+};
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="zh-CN">
+      <body>{children}</body>
+    </html>
+  );
 }

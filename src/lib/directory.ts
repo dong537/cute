@@ -18,7 +18,7 @@ export const getManifest=cache(async()=>{
   return value;
 });
 let catalogPromise:Promise<CatalogItem[]>|undefined;
-function getCatalog(){return catalogPromise??=readJson<CatalogItem[]>('catalog.json.gz').then(async rows=>{
+export function getCatalog(){return catalogPromise??=readJson<CatalogItem[]>('catalog.json.gz').then(async rows=>{
   const manifest=await getManifest();
   if(rows.length!==manifest.counts.merchants)throw new Error('Published catalog count mismatch');
   return rows;

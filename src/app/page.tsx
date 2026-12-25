@@ -1,51 +1,358 @@
 import Link from 'next/link';
-import { ArrowDownRight, ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, FileText, MapPin, Search, SlidersHorizontal } from 'lucide-react';
-import { getConfig, getManifest, searchMerchants } from '@/lib/directory';
-import { directoryUrl, formatCount, formatDate, sourceNames, typeLabel } from '@/components/display';
+import { HomeSearch } from '@/records/home-search';
+import {
+  Search,
+  ChevronRight,
+  Siren,
+  BookOpen,
+  Stethoscope,
+  Scale,
+  UserRound,
+} from 'lucide-react';
+import { records, queryRows } from '@/records/data';
+import { Shell, Card, nav, url } from '@/records/shared';
+import { redirect } from 'next/navigation';
+import { scenes } from '@/records/scenes';
+import { Personal } from '@/records/client';
+import { formatCount, sourceNames } from '@/components/display';
 
-export const dynamic = 'force-dynamic';
-
-type SearchParams = { q?: string | string[]; province?: string | string[]; type?: string | string[]; page?: string | string[] };
-const first = (value: string | string[] | undefined) => Array.isArray(value) ? value[0] : value;
-
-export default async function DirectoryPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  const params = await searchParams;
-  const [manifest, result] = await Promise.all([getManifest(), searchMerchants({
-    q: first(params.q), province: first(params.province), type: first(params.type), page: first(params.page),
-  })]);
-  const config = getConfig();
-  const query = result.query;
-  const pageNumbers = Array.from({ length: Math.min(result.pages, 5) }, (_, i) => Math.max(1, Math.min(result.page - 2, result.pages - 4)) + i);
-  return <div className="page-shell">
-    <section className="directory-intro">
-      <div><p className="eyebrow">全国商家资料 · 来源可追溯</p><h1>{config.kind === 'pet' ? '找到身边的宠物服务' : '查找殡葬企业与服务机构'}</h1></div>
-      <p className="snapshot-note">{formatCount(manifest.counts.merchants)} 个商家与机构对象<br /><span>资料截至 {formatDate(manifest.asOf)}</span></p>
-    </section>
-    <form action="/" method="get" className="directory-search" role="search" aria-label="商家检索">
-      <div className="search-input-wrap"><Search size={20} aria-hidden="true" /><label className="sr-only" htmlFor="merchant-search">商家名称或关键词</label><input id="merchant-search" name="q" type="search" maxLength={100} defaultValue={query.q} placeholder={config.kind === 'pet' ? '搜索店名、医院或服务关键词' : '搜索企业、陵园或服务关键词'} /></div>
-      <div className="search-select"><label htmlFor="province">地区</label><select id="province" name="province" defaultValue={query.province}><option value="">全国</option>{manifest.provinces.map(province => <option key={province.name} value={province.name}>{province.name}（{formatCount(province.count)}）</option>)}</select></div>
-      <div className="search-select"><label htmlFor="type">类型</label><select id="type" name="type" defaultValue={query.type}><option value="">全部类型</option>{manifest.types.map(type => <option key={type.name} value={type.name}>{typeLabel(type.name)}</option>)}</select></div>
-      <button type="submit" className="primary-button"><Search size={17} aria-hidden="true" />查找商家</button>
+import { getManifest } from '@/lib/directory';
+import { formatDate } from '@/components/display';
+import { articleLinks } from '@/records/related';
+import { doctorPage } from '@/records/doctors';
+import { DoctorDirectory } from '@/records/doctor-directory';
+import { Experience } from '@/records/experience';
+import { articles } from '@/records/editorial';
+type Query = Record<string, string>;
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<Query>;
+}) {
+  const p: Query = Object.fromEntries(
+    Object.entries(await searchParams).filter(
+      ([, v]) => typeof v === 'string' && v,
+    ),
+  );
+  const stories = articles();
+  const data = await records(),
+    page = p.page || 'home',
+    city =
+      p.city && p.city !== '全国'
+        ? data.cities.find(([v]) => v === p.city || v === p.city + '市')?.[0] ||
+          p.city
+        : '';
+  if (page === 'guide') {
+    const scene = scenes.find(s => s.id === p.scene);
+    redirect(url({page:'learn', category:'就诊指南', city, id:scene ? 'guide-'+scene.id : ''}));
+  }
+  if (page === 'cost') {
+    const clinic = data.byId.get(p.hospital);
+    redirect(clinic ? '/merchants/'+clinic.id+'#charges' : url({page:'hospitals',city}));
+  }
+  if (page === 'doctors') {
+    const filters = {...p, city};
+    return <Shell page={page} city={city}>
+      <div className="frame sub">
+        <Link className="back" href="/">← 首页</Link>
+        <h1>查医生</h1>
+        <DoctorDirectory key={JSON.stringify(filters)} p={filters} result={await doctorPage(filters)} />
+      </div>
+    </Shell>;
+  }
+  if (page === 'learn') {
+    const related = p.id ? await articleLinks({...p, city}) : undefined;
+    const scope = related?.city ?? city;
+    return <Shell page={page} city={scope} articleId={p.id} category={p.category}>
+      <div className="frame sub">
+        <Link className="back" href="/">← 首页</Link>
+        <h1>知识科普</h1>
+        <Experience key={JSON.stringify(p)} p={{...p, city:scope}} related={related} entries={stories} />
+      </div>
+    </Shell>;
+  }
+  const filters = {page:'hospitals', province:p.province, city, area:p.area, q:p.q, tag:p.tag, sort:p.sort};
+  const result = queryRows(data.rows, { ...filters, n:p.n });
+  const find = (fields: Query = {}) =>
+    url({ page: 'hospitals', city, ...fields });
+  const list = (fields: Query) => url({ ...filters, province:result.province,
+    city:result.city, area:result.area, ...fields });
+  const titles: Query = {
+    ...Object.fromEntries(nav),
+    compare: '医院对比',
+    mine: '我的',
+    doctors: '查医生',
+  };
+  const form = (
+    <form className="searchbox" action="/">
+      <input type="hidden" name="page" value="hospitals" />
+      {Object.entries({tag:p.tag, province:result.province, city:result.city, area:result.area, sort:p.sort})
+        .map(([name,value])=>value && <input key={name} type="hidden" name={name} value={value}/>)}
+      <Search size={20} />
+      <input
+        type="search"
+        key={p.q || ''}
+        aria-label="搜索医院"
+        name="q"
+        placeholder="搜索医院名称、地区、商圈或服务关键词"
+        defaultValue={p.q}
+      />
+      <button className="primary">搜索</button>
     </form>
-    <div className="directory-layout">
-      <aside className="directory-sidebar" aria-label="目录索引">
-        <div className="sidebar-heading"><SlidersHorizontal size={17} aria-hidden="true" /><h2>按地区浏览</h2></div>
-        <ul className="region-shortlist"><li><Link className={!query.province ? 'selected' : ''} href={directoryUrl({ ...query, province: '' })}><span>全国</span><small>{formatCount(manifest.counts.merchants)}</small></Link></li>{manifest.provinces.slice(0, 9).map(province => <li key={province.name}><Link className={query.province === province.name ? 'selected' : ''} href={directoryUrl({ ...query, province: province.name })}><span>{province.name}</span><small>{formatCount(province.count)}</small></Link></li>)}</ul>
-        <Link href="/regions" className="sidebar-all-link">全部地区<ArrowRight size={15} aria-hidden="true" /></Link>
-        <figure className="directory-photo"><img src="/directory-photo.jpg" alt={config.kind === 'pet' ? '宠物主题配图，非商家实拍' : '园林主题配图，非机构实拍'} width={480} height={360} /><figcaption>{config.kind === 'pet' ? '陪伴的日常，从认真选择开始。' : '每一份选择，都值得认真核对。'}<span>行业主题配图</span></figcaption></figure>
-        <div className="sidebar-source"><span className="eyebrow">本次来源</span>{manifest.sources.map(source => <p key={source.id}><span>{source.name || sourceNames[source.id] || source.id}</span><small>{formatCount(source.count)}</small></p>)}<Link href="/methodology">了解资料整理方法<ArrowDownRight size={14} aria-hidden="true" /></Link></div>
-      </aside>
-      <section className="directory-results" aria-label="商家搜索结果">
-        <div className="results-heading"><div><h2>{query.q ? '“' + query.q + '”的查询结果' : query.province ? query.province + '商家目录' : '全国商家目录'}</h2><p>共 <strong>{formatCount(result.total)}</strong> 个来源对象{query.type ? ' · ' + typeLabel(query.type) : ''}</p></div>{(query.q || query.province || query.type) && <Link className="clear-link" href="/">清除筛选</Link>}</div>
-        <div className="list-column-heading" aria-hidden="true"><span>商家与地址</span><span>类别 / 来源</span><span>查看资料</span></div>
-        {result.items.length ? <ol className="merchant-list">{result.items.map(item => <li key={item.id} className="merchant-row">
-          <div className="merchant-row-main"><span className="row-type">{typeLabel(item.type)}</span><h3><Link href={'/merchants/' + item.id}>{item.name}</Link></h3><p className="row-address"><MapPin size={14} aria-hidden="true" />{item.address || [item.province, item.city, item.district].filter(Boolean).join(' · ') || '地址待补充'}</p></div>
-          <div className="merchant-row-support"><span>{item.categories.slice(0, 2).join(' / ') || '分类未注明'}</span><small>{item.sources.map(site => sourceNames[site] ?? site).join(' · ')}</small></div>
-          <div className="merchant-row-links"><Link href={'/merchants/' + item.id} className="row-detail-link" aria-label={'查看' + item.name + '资料'}><ArrowRight size={20} aria-hidden="true" /></Link><Link href={'/articles/' + item.id} className="row-article-link"><FileText size={13} aria-hidden="true" />资料文章</Link></div>
-        </li>)}</ol> : <div className="empty-state"><Search size={32} strokeWidth={1.4} aria-hidden="true" /><h3>没有找到匹配的商家</h3><p>试试更短的店名，或移除地区与类型筛选。</p><Link href="/" className="text-link">查看全部商家<ArrowRight size={16} aria-hidden="true" /></Link></div>}
-        {result.pages > 1 && <nav className="pagination" aria-label="结果分页"><span>第 {result.page} / {formatCount(result.pages)} 页</span><div>{result.page > 1 ? <Link className="page-arrow" href={directoryUrl({ ...query, page: result.page - 1 })} aria-label="上一页"><ChevronLeft size={17} /></Link> : <span className="page-arrow disabled" aria-disabled="true"><ChevronLeft size={17} /></span>}{pageNumbers.map(page => <Link key={page} className={page === result.page ? 'page-number current' : 'page-number'} href={directoryUrl({ ...query, page })} aria-current={page === result.page ? 'page' : undefined}>{page}</Link>)}{result.page < result.pages ? <Link className="page-arrow" href={directoryUrl({ ...query, page: result.page + 1 })} aria-label="下一页"><ChevronRight size={17} /></Link> : <span className="page-arrow disabled" aria-disabled="true"><ChevronRight size={17} /></span>}</div></nav>}
-        <p className="results-note">目录顺序不代表推荐排名；来源对象可能存在跨站重复或资料过期。</p>
-      </section>
-    </div>
-  </div>;
+  );
+  async function home() {
+    const quick = [
+      {
+        label: '急诊线索',
+        sub: '核对夜间接诊',
+        icon: Siren,
+        path: find({ tag: '急诊' }),
+      },
+      {
+        label: '按服务找',
+        sub: '筛选资料标签',
+        icon: Stethoscope,
+        path: find() + '#filters',
+      },
+      {
+        label: '查医生',
+        sub: '按科室找医生',
+        icon: UserRound,
+        path: url({page:'doctors',city}),
+      },
+      {
+        label: '医院对比',
+        sub: '多维度看差异',
+        icon: Scale,
+        path: '/?page=compare',
+      },
+      {
+        label: '知识科普',
+        sub: '养宠与就诊指南',
+        icon: BookOpen,
+        path: url({page:'learn', city}),
+      },
+    ];
+    return (
+      <>
+        <section className="banner">
+          <div className="frame hero-content">
+            <img src="/hero.png" alt="" />
+            <div className="hero-text">
+              <h1>给毛孩子找医院，<em>心里有数</em></h1>
+              <p>收录 {formatCount(data.rows.length)} 条医院资料 · 可查看原始信源</p>
+              <HomeSearch city={city}/>
+            </div>
+          </div>
+        </section>
+        <div className="frame home">
+          <div className="quick panel">
+            {quick.map(({ label, sub, icon: Icon, path }, i) => (
+              <Link key={label} href={path}>
+                <span className={'tile tone' + [4, 0, 1, 3, 2][i]}>
+                  <Icon />
+                </span>
+                <div>
+                  <b>{label}</b>
+                  <small>{sub}</small>
+                </div>
+              </Link>
+            ))}
+          </div>
+          <div className="columns">
+            <section>
+              <div className="head">
+                <h2>{city || '全国'}医院档案</h2>
+                <Link href={find()}>
+                  全部医院
+                  <ChevronRight size={16} />
+                </Link>
+              </div>
+              <div className="stack">
+                {result.items.slice(0, 5).map((x) => (
+                  <Card row={x} key={x.id} />
+                ))}
+              </div>
+            </section>
+            <aside className="stack">
+              <div className="panel">
+                <div className="head">
+                  <h2>知识科普</h2>
+                  <Link href={url({page:'learn',city})}>
+                    更多
+                    <ChevronRight size={15} />
+                  </Link>
+                </div>
+                {stories.slice(0, 4).map((t) => (
+                  <Link
+                    key={t.id}
+                    href={url({page:'learn', id:t.id, city})}
+                    className="price-row"
+                  >
+                    {t.title}
+                    <ChevronRight size={14} />
+                  </Link>
+                ))}
+              </div>
+              <div className="panel">
+                <div className="head">
+                  <h2>按城市浏览</h2>
+                </div>
+                {data.cities.slice(0, 7).map(([c, n]) => (
+                  <Link className="price-row" key={c} href={find({ city: c })}>
+                    {c}
+                    <b>{formatCount(n)} 条</b>
+                    <ChevronRight size={14} />
+                  </Link>
+                ))}
+              </div>
+              <div className="panel stack">
+                <h3>公开资料覆盖</h3>
+                <p>
+                  {formatCount(data.hours)} 条记录列出完整时段，
+                  {formatCount(data.extra)}{' '}
+                  条有补充资料。信息较完整的记录优先展示，顺序不代表推荐。
+                </p>
+                <Link className="link" href="/?page=sources">
+                  查看信源说明 →
+                </Link>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </>
+    );
+  }
+  function directory() {
+    const { items, n, pages, total, areas, province, city, cities, area, provinces } = result;
+    const row = (label: string, field: 'province'|'city'|'area'|'tag', selected: string,
+      options: [string, number?][], hint = '') => {
+      const clear: Query = field === 'province' ? {city:'',area:''} : field === 'city' ? {area:''} : {};
+      const choices: [string, number?][] = field === 'city' && city && city === province ? options : [[''], ...options];
+      return <div className="region-row" role="group" aria-label={label}>
+        <b>{label}</b>
+        <div className="tags">
+          {choices.map(([value,count])=>{
+            const active = value === selected;
+            const title = field === 'province' ? value.replace(/(壮族|回族|维吾尔)?自治区$|[省市]$/,'') : value;
+            return <Link key={value} className={active?'selected':''}
+              aria-current={active?'true':undefined} scroll={false} prefetch={false}
+              href={list({...clear,[field]:value})}>
+              {title || '全部'}{count != null && <span>{count}</span>}
+            </Link>;
+          })}
+          {hint && <small>{hint}</small>}
+        </div>
+      </div>;
+    };
+    return (
+      <div className="stack">
+        <div className="panel stack" id="filters">
+          {form}
+          <div className="region-options">
+            {row('省份','province',province,provinces.map(name=>[name]))}
+            {row('城市','city',city,cities.map(([name])=>[name]),province?'':'请先选择省份')}
+            {row('区县','area',area,areas,city ? (areas.length ? '' : '暂无区县资料') : '请先选择城市')}
+            {row('服务','tag',p.tag || '',data.tags.map(([name])=>[name]))}
+          </div>
+        </div>
+        <div className="head">
+          <b aria-live="polite">
+            {[province,city!==province && city,area].filter(Boolean).join(' · ') || '全国'} · {formatCount(total)} 条记录
+          </b>
+          <div className="tags">
+          {p.q && <Link className="outline chosen" href={list({q:''})}>{p.q} ×</Link>}
+          {p.tag && <Link className="outline chosen" href={list({tag:''})}>{p.tag} ×</Link>}
+          <Link className="link" href={find({city:''})}>重置筛选</Link>
+          <Link href={list({ sort: p.sort ? '' : 'new' })}>
+            {p.sort ? '按信息丰富度' : '按采集日期'} ↓
+          </Link>
+          </div>
+        </div>
+        <small>
+          服务标签来自公开资料，接诊范围和营业时间请向医院确认。
+        </small>
+        <div className="cards">
+          {items.map((x) => (
+            <Card row={x} key={x.id} />
+          ))}
+        </div>
+        {!total && (
+          <div className="panel empty">
+            <Search size={28}/><h3>没有匹配的医院</h3><p>请更换关键词或放宽地区和服务条件。</p><Link className="link" href={find({city:''})}>清空筛选</Link>
+          </div>
+        )}
+        {pages > 1 && (
+          <div className="pages">
+            {n > 1 && <Link href={list({ n: String(n - 1) })}>上一页</Link>}
+            {Array.from(
+              { length: Math.min(pages, 5) },
+              (_, i) => Math.max(1, Math.min(n - 2, pages - 4)) + i,
+            ).map((i) => (
+              <Link
+                className={i === n ? 'outline chosen' : 'outline'}
+                key={i}
+                href={list({ n: String(i) })}
+              >
+                {i}
+              </Link>
+            ))}
+            {n < pages && <Link href={list({ n: String(n + 1) })}>下一页</Link>}
+          </div>
+        )}
+      </div>
+    );
+  }
+  async function sources() {
+    return (
+      <div className="stack">
+        <div className="panel stack">
+          <h2>资料截至 {formatDate((await getManifest()).asOf)}</h2>
+          <p>
+            公开目录中有 {formatCount(data.rows.length)}{' '}
+            条归类为宠物医院的记录。不同来源可能记录了同一家机构，部分记录也可能有误或过期。
+          </p>
+          {data.sources.map(([t, n]) => (
+            <div className="head" key={t}>
+              {sourceNames[t]}
+              <b>{formatCount(n)} 条来源关联</b>
+            </div>
+          ))}
+        </div>
+        <div className="panel stack">
+          <h2>如何理解补充信息</h2>
+          <p>
+            仅当平台、原始页面链接和标准化后的机构名称均一致时，才从较早的快照补充商圈、登记和平台评价。各平台评分口径不同，不合并评分，也不用于排序。
+          </p>
+          <p>
+            “24小时”筛选要求营业时间明确列出全天，其他服务标签来自原文关键词。营业时间、急诊安排和资质请向实际机构确认。发现错误时，可在档案中复制纠错草稿。
+          </p>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <Shell page={page} city={page === 'hospitals' ? result.city : city}>
+      {page === 'home' ? (
+        await home()
+      ) : (
+        <div className="frame sub">
+          <Link className="back" href="/">
+            ← 首页
+          </Link>
+          <h1>{titles[page] || '找医院'}</h1>
+          {page === 'sources' ? (
+            await sources()
+          ) : ['compare', 'mine'].includes(page) ? (
+            <>
+              {page === 'mine' && <Experience p={p} />}
+              <Personal mode={page} />
+            </>
+          ) : (
+            directory()
+          )}
+        </div>
+      )}
+    </Shell>
+  );
 }

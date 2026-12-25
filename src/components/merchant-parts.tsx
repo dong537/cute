@@ -6,7 +6,7 @@ type Merchant = Awaited<ReturnType<typeof import('@/lib/directory').getMerchant>
 
 export function MerchantHeading({ merchant }: { merchant: NonNullable<Merchant> }) {
   return <div className="merchant-heading">
-    <div className="eyebrow">{typeLabel(merchant.type)}<span className="dot" />{[merchant.province, merchant.city, merchant.district].filter(Boolean).join(' · ') || '地区待补充'}</div>
+    <div className="eyebrow">{typeLabel(merchant.type)}<span className="dot" />{[...new Set([merchant.province, merchant.city, merchant.district])].filter(Boolean).join(' · ') || '地区待补充'}</div>
     <h1>{merchant.name}</h1>
     <div className="heading-meta"><span><MapPin size={15} aria-hidden="true" />{merchant.addresses[0] || '来源未提供完整地址'}</span>
       <span><CalendarDays size={15} aria-hidden="true" />资料截至 {formatDate(merchant.asOf)}</span></div>
