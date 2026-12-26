@@ -59,6 +59,29 @@ small { font-size: 12px; }
 .directory-intro h1 { margin-top: 6px; font-size: 25px; }
 .snapshot-note { color: var(--ink); font-size: 12px; }
 .snapshot-note span { color: var(--muted); font-size: 11px; }
+.medical-intro { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 20px; padding-block: 12px 26px; border-bottom: 1px solid var(--line); }
+.medical-intro h1 { margin-top: 6px; font-size: 26px; color: var(--ink); }
+.medical-intro-copy { max-width: 640px; margin-top: 9px; color: var(--muted); font-size: 12px; }
+.medical-summary { display: flex; flex-wrap: wrap; gap: 8px 20px; color: var(--muted); font-size: 11px; }
+.medical-summary strong { color: var(--ink); font-size: 18px; font-weight: 600; margin-right: 4px; }
+.medical-source-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; list-style: none; margin-top: 24px; }
+.medical-source-card { min-width: 0; border: 1px solid var(--line); border-radius: 6px; padding: 18px; background: #fff; }
+.medical-source-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.medical-source-heading h2 { color: var(--ink); font-size: 16px; line-height: 1.45; overflow-wrap: anywhere; }
+.medical-source-site { margin-bottom: 4px; color: var(--muted); font-size: 10px; overflow-wrap: anywhere; }
+.medical-source-count { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px; border-radius: 99px; background: var(--soft); padding: 4px 9px; color: var(--green); font-size: 10px; }
+.medical-license-details { display: grid; gap: 8px; margin-top: 16px; }
+.medical-license-details > div { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 8px; font-size: 11px; }
+.medical-license-details dt { color: var(--muted); }
+.medical-license-details dd { min-width: 0; overflow-wrap: anywhere; color: var(--text); }
+.medical-source-restrictions { margin-top: 12px; border-left: 2px solid var(--notice-line); padding-left: 9px; color: var(--notice-ink); font-size: 10px; overflow-wrap: anywhere; }
+.medical-source-links { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 16px; }
+.medical-source-links a { display: inline-flex; align-items: center; gap: 5px; color: var(--green); font-size: 11px; overflow-wrap: anywhere; }
+.medical-source-links a:hover { color: var(--accent); }
+.medical-empty-state { margin-top: 30px; border: 1px solid var(--line); border-radius: 6px; background: var(--soft); padding: 46px 18px; text-align: center; }
+.medical-empty-state > svg { color: var(--green); margin-bottom: 10px; }
+.medical-empty-state h2 { color: var(--ink); font-size: 17px; }
+.medical-empty-state p { max-width: 510px; margin: 8px auto 0; color: var(--muted); font-size: 12px; }
 .directory-search { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-bottom: 30px; align-items: stretch; }
 .search-input-wrap { grid-column: 1 / -1; display: flex; align-items: center; border: 1px solid #b4c1b8; border-radius: 5px; min-width: 0; min-height: 52px; background: #fff; }
 .search-input-wrap > svg { margin-left: 15px; color: var(--green); }
@@ -235,6 +258,9 @@ small { font-size: 12px; }
 .error-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 18px; }
 
 @media (min-width: 600px) {
+  .medical-source-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .medical-source-card { padding: 20px; }
+  .medical-intro h1 { font-size: 29px; }
   .header-inner, .footer-inner, .page-shell { padding-inline: 30px; }
   .directory-intro h1 { font-size: 29px; }
   .directory-search { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 140px; }

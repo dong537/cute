@@ -20,5 +20,6 @@ data/.published-*
 data/published-next/
 /data/*
 !/data/published/
+!/data/published-medical/
 output/github-delivery/
 *.tmp

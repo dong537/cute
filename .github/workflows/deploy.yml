@@ -13,38 +13,89 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  verify:
     runs-on: ubuntu-latest
     steps:
       - name: Check out
         uses: actions/checkout@v4
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type-check
+        run: npm run typecheck
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build application
+        run: npm run build
+
+  deploy:
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Validate deployment secrets
+        env:
+          DEPLOY_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          if [ -z "$DEPLOY_KEY" ] || [ -z "$DEPLOY_HOST" ] || [ -z "$DEPLOY_USER" ]; then
+            echo "::error::Configure DEPLOY_SSH_KEY, DEPLOY_HOST and DEPLOY_USER in repository Actions secrets."
+            exit 1
+          fi
+
       - name: Configure SSH
         env:
           DEPLOY_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || 22 }}
         run: |
           install -d -m 700 ~/.ssh
           printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
+          ssh-keyscan -p "$DEPLOY_PORT" -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
 
-      - name: Upload release
+      - name: Upload tracked release files
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
           DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || 22 }}
-          RELEASE: /tmp/cute-${{ github.sha }}.tgz
+          RELEASE_ARCHIVE: /tmp/cute-${{ github.sha }}-${{ github.run_attempt }}.tgz
         run: |
-          tar --exclude=.git --exclude=node_modules --exclude=.next -czf - . \
-            | ssh -i ~/.ssh/deploy_key -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" "cat > '$RELEASE'"
+          git archive --format=tar "$GITHUB_SHA" -- . \
+            ':(exclude)data/private/**' \
+            ':(exclude)data/pet-sources/**' \
+            ':(exclude)data/service-sources/**' \
+            ':(exclude)data/industry-sources/**' \
+            ':(exclude)outputs/**' \
+            ':(exclude)**/.env*' \
+            ':(exclude)**/*.pem' \
+            ':(exclude)**/*.key' \
+            | gzip -n \
+            | ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o IdentitiesOnly=yes \
+                -o StrictHostKeyChecking=yes -o ConnectTimeout=15 \
+                -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" "cat > '$RELEASE_ARCHIVE'"
 
-      - name: Activate release
+      - name: Activate release with health check and rollback
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
           DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || 22 }}
-          RELEASE: /tmp/cute-${{ github.sha }}.tgz
+          RELEASE_ARCHIVE: /tmp/cute-${{ github.sha }}-${{ github.run_attempt }}.tgz
+          RELEASE_DIR: /opt/cute/releases/${{ github.sha }}-${{ github.run_attempt }}
         run: |
-          ssh -i ~/.ssh/deploy_key -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" \
-            "sudo mkdir -p /opt/cute/releases/${{ github.sha }} && sudo tar -xzf '$RELEASE' -C /opt/cute/releases/${{ github.sha }} && sudo bash /opt/cute/releases/${{ github.sha }}/deploy/activate.sh /opt/cute/releases/${{ github.sha }} && rm -f '$RELEASE'"
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes -o ConnectTimeout=15 \
+            -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" \
+            "sudo mkdir -p '$RELEASE_DIR' && sudo tar -xzf '$RELEASE_ARCHIVE' -C '$RELEASE_DIR' && rm -f '$RELEASE_ARCHIVE' && sudo bash '$RELEASE_DIR/deploy/activate.sh' '$RELEASE_DIR'"

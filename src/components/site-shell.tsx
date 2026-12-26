@@ -13,6 +13,7 @@ export function SiteHeader() {
       </Link>
       <nav className="primary-nav" aria-label="主导航">
         <Link href="/">商家目录</Link><Link href="/regions">地区索引</Link>
+        {config.kind === 'pet' && <Link href="/medical-sources">医疗信源</Link>}
         {config.kind === 'funeral' && <><Link href="/products">产品目录</Link><Link href="/news">行业资讯</Link></>}
         <Link href="/methodology">资料说明<ArrowUpRight size={13} aria-hidden="true" /></Link>
       </nav>
