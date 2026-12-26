@@ -28,6 +28,12 @@ function publicText(value,max=1200){
     .replace(/(?:[A-Z]:[\\/]|\\\\)[^\s,，;；]+/gi,'[已移除本机路径]')
     .replace(/\s+/g,' ').trim().slice(0,max);
 }
+function merchantExclusionReason(row){
+  if(row.isolated||row.provider_type==='personal_or_unverified')return 'private';
+  const name=publicText(row.name,400);
+  if(/^(?:[?\uFFFD]|\(名称未识别\))/.test(name))return 'name_quality';
+  return null;
+}
 function texts(value,max=1200){return unique(list(value).map(item=>publicText(typeof item==='object'?item?.value:item,max)).filter(Boolean));}
 function publicUrl(value){
   if(typeof value!=='string'||value.length>2000)return null;
@@ -165,7 +171,7 @@ function makeArticle(detail,row,kind){
 
 export function projectMerchant(row,kind){
   if(kind!=='pet'&&kind!=='funeral')throw new Error('kind must be pet or funeral');
-  if(row.isolated||row.provider_type==='personal_or_unverified')return null;
+  if(merchantExclusionReason(row))return null;
   const id=validId(row.record_id);
   if(!id.startsWith(kind==='pet'?'pet_':'funeral_'))throw new Error('Record ID does not match industry');
   if(kind==='funeral'&&!['merchant','facility'].includes(row.record_type))throw new Error('Expected a funeral merchant or facility');
@@ -276,9 +282,12 @@ export function buildData({kind,input,output}){
   try{
     const buckets=join(work,'buckets');mkdirSync(buckets);mkdirSync(join(work,'merchants'));
     const bucketWriters=new Map();const catalog=[];const ids=new Set();const productReferences=new Set();
-    const provinces=new Map();const types=new Map();const sources=new Map();let asOf='';let inputMerchants=0;let excludedPrivate=0;
+    const provinces=new Map();const types=new Map();const sources=new Map();let asOf='';let inputMerchants=0;let excludedPrivate=0;let excludedNameQuality=0;
     for(const raw of strictJsonl(join(input,names[0]))){
-      inputMerchants++;const detail=projectMerchant(raw,kind);if(!detail){excludedPrivate++;continue;}
+      inputMerchants++;const exclusion=merchantExclusionReason(raw);
+      if(exclusion==='private'){excludedPrivate++;continue;}
+      if(exclusion==='name_quality'){excludedNameQuality++;continue;}
+      const detail=projectMerchant(raw,kind);
       if(ids.has(detail.id))throw new Error('Duplicate merchant identity: '+detail.id);ids.add(detail.id);
       for(const productId of detail.relatedProductIds)productReferences.add(productId);
       if(detail.asOf>asOf)asOf=detail.asOf;
@@ -324,10 +333,10 @@ export function buildData({kind,input,output}){
     for(const original of inputs){const current=snapshot(join(input,original.file));if(JSON.stringify(original)!==JSON.stringify(current))throw new Error('Frozen input changed during build: '+original.file);}
     const manifest={schemaVersion:1,kind,generatedAt:new Date().toISOString(),asOf,
       counts:{merchants:catalog.length,products:products.length,news:news.length,relations:relations.length},
-      inputMerchants,excludedPrivate,articleCount:catalog.length,reviewStatus:'not_human_reviewed',
+      inputMerchants,excludedPrivate,excludedNameQuality,articleCount:catalog.length,reviewStatus:'not_human_reviewed',
       provinces:countEntries(provinces),types:countEntries(types),
       sources:[...sources].map(([id,count])=>({id,name:SOURCE_NAMES[id]??id,count})).sort((a,b)=>b.count-a.count||a.id.localeCompare(b.id)),
-      inputs,files,reconciled:inputMerchants===catalog.length+excludedPrivate,
+      inputs,files,reconciled:inputMerchants===catalog.length+excludedPrivate+excludedNameQuality,
       publication:{privateFieldsExcluded:true,sourceDescriptionsCopied:false,humanReviewCompleted:false,defaultIndexable:false}};
     writeFileSync(join(work,'manifest.json'),JSON.stringify(manifest,null,2)+'\n','utf8');
     renameSync(work,output);work=null;return manifest;

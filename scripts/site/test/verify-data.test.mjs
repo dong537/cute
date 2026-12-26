@@ -17,7 +17,7 @@ function fixture(){
   merchant.article.sections.push({heading:'联系前核对事项',paragraphs:['到访示例路1号前，请确认经营主体与列示名称相符。']});
   merchant.article.checks={hasIdentity:true,hasTraceableFacts:true,hasDataDate:true,hasSpecificChecklist:true};
   const catalog=[{id,name:merchant.name,province:merchant.province,city:merchant.city,district:'',type:merchant.type,address:merchant.addresses[0],categories:merchant.categories,services:merchant.services,asOf:merchant.asOf,sources:['uchongs']}];
-  const manifest={schemaVersion:1,kind:'pet',generatedAt:'2026-11-29T01:00:00.000Z',asOf:merchant.asOf,counts:{merchants:1,products:0,news:0,relations:0},inputMerchants:1,excludedPrivate:0,articleCount:1,reviewStatus:'not_human_reviewed',provinces:[{name:'浙江省',count:1}],types:[{name:'宠物店铺',count:1}],sources:[{id:'uchongs',name:'优宠网',count:1}],inputs:[],files:{},reconciled:true,publication:{privateFieldsExcluded:true,sourceDescriptionsCopied:false,humanReviewCompleted:false,defaultIndexable:false}};
+  const manifest={schemaVersion:1,kind:'pet',generatedAt:'2026-11-29T01:00:00.000Z',asOf:merchant.asOf,counts:{merchants:1,products:0,news:0,relations:0},inputMerchants:1,excludedPrivate:0,excludedNameQuality:0,articleCount:1,reviewStatus:'not_human_reviewed',provinces:[{name:'浙江省',count:1}],types:[{name:'宠物店铺',count:1}],sources:[{id:'uchongs',name:'优宠网',count:1}],inputs:[],files:{},reconciled:true,publication:{privateFieldsExcluded:true,sourceDescriptionsCopied:false,humanReviewCompleted:false,defaultIndexable:false}};
   const values={'catalog.json.gz':catalog,'merchants/aa.json.gz':{[id]:merchant},'products.json.gz':[],'news.json.gz':[],'relations.json.gz':[]};
   const save=()=>{for(const [name,value]of Object.entries(values)){const raw=gzipSync(JSON.stringify(value));writeFileSync(join(root,name),raw);manifest.files[name]={bytes:raw.length};}writeFileSync(join(root,'manifest.json'),JSON.stringify(manifest));};
   save();return {root,merchant,catalog,manifest,values,save,cleanup:()=>rmSync(root,{recursive:true,force:true})};
@@ -27,6 +27,16 @@ test('valid published snapshot reconciles all identities and records content has
 });
 test('catalog/detail mismatch and incorrect shard are rejected',()=>{
   const f=fixture();try{f.catalog[0].name='另一商家';f.values['merchants/bb.json.gz']=f.values['merchants/aa.json.gz'];delete f.values['merchants/aa.json.gz'];delete f.manifest.files['merchants/aa.json.gz'];f.save();rmSync(join(f.root,'merchants/aa.json.gz'));const result=verifyData({root:f.root});assert.equal(result.ok,false);assert.ok(result.errors.some(e=>e.includes('shard')));assert.ok(result.errors.some(e=>e.includes('catalog/detail')));}finally{f.cleanup();}
+});
+test('name-quality exclusions must reconcile and bad names cannot leak into the catalog',()=>{
+  const f=fixture();try{
+    f.manifest.inputMerchants=2;f.manifest.excludedNameQuality=1;f.save();
+    assert.equal(verifyData({root:f.root}).ok,true);
+    f.manifest.excludedNameQuality=-1;f.save();
+    assert.equal(verifyData({root:f.root}).ok,false);
+    f.manifest.excludedNameQuality=1;f.catalog[0].name='?坏名称';f.save();
+    const result=verifyData({root:f.root});assert.equal(result.ok,false);assert.ok(result.errors.some(error=>error.includes('name requires quality review')));
+  }finally{f.cleanup();}
 });
 test('private field, email, phone, local path and sensitive URL parameters fail publication audit',()=>{
   const f=fixture();try{f.merchant.phone='13812345678';f.merchant.article.lead='联系 test@example.com，电话 010-12345678，本机 C:\\Users\\tester\\private';f.merchant.sourceEvidence[0].url='https://example.com/company?token=secret';f.save();const result=verifyData({root:f.root});assert.equal(result.ok,false);assert.ok(result.findings.some(x=>x.kind==='private_key'));assert.ok(result.findings.some(x=>x.kind==='email'));assert.ok(result.findings.some(x=>x.kind==='phone'));assert.ok(result.findings.some(x=>x.kind==='local_path'));assert.ok(result.findings.some(x=>x.kind==='sensitive_url'));}finally{f.cleanup();}

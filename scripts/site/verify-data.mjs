@@ -11,6 +11,7 @@ const PHONE=/(?<!\d)(?:0\d{2,3}[-\s]?\d{7,8}|(?:400|800)[-\s]?\d{3}[-\s]?\d{4})(
 const EMAIL=/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
 const LOCAL_PATH=/(?:[A-Za-z]:[\\/]|\\\\[^\\\s]+[\\])/g;
 const ID=/^(pet|funeral)_[a-f0-9]{24}$/;
+const NAME_QUALITY_EXCLUSION=/^(?:[?\uFFFD]|\(名称未识别\))/;
 const CONTENT_POLICY={skill:'seo-content',version:'2.5.0',framework:'E-E-A-T',policyRevision:'2026-11-29-v2',generationMode:'evidence_rules',humanReviewed:false};
 const allowed={
   catalog:['id','name','province','city','district','type','address','categories','services','asOf','sources'],
@@ -141,7 +142,7 @@ export function verifyData({root,input,builder}={}){
   if(builder){builderModifiedAt=statSync(resolve(builder)).mtime.toISOString();if(Date.parse(manifest.generatedAt)<Date.parse(builderModifiedAt))addError('snapshot predates current builder; rebuild required');}
   const catalog=readJson('catalog.json.gz')??[];const catalogById=new Map();
   if(!Array.isArray(catalog)){addError('catalog is not an array');return {ok:false,errors,findings,files,inputHashes};}
-  for(const item of catalog){if(!shape(item,'catalog',`catalog.${item?.id}`))continue;if(!ID.test(item.id)||!item.id.startsWith(manifest.kind+'_'))addError('invalid catalog industry ID');if(!stringArray(item.services))addError(`invalid catalog services: ${item.id}`);if(catalogById.has(item.id))addError('duplicate catalog ID');catalogById.set(item.id,item);scan(item,`catalog.${item.id}`);}
+  for(const item of catalog){if(!shape(item,'catalog',`catalog.${item?.id}`))continue;if(!ID.test(item.id)||!item.id.startsWith(manifest.kind+'_'))addError('invalid catalog industry ID');if(typeof item.name==='string'&&NAME_QUALITY_EXCLUSION.test(item.name))addError(`name requires quality review: ${item.id}`);if(!stringArray(item.services))addError(`invalid catalog services: ${item.id}`);if(catalogById.has(item.id))addError('duplicate catalog ID');catalogById.set(item.id,item);scan(item,`catalog.${item.id}`);}
   const ids=new Set();const provinces=new Map();const types=new Map();const sources=new Map();const productReferences=[];
   for(const name of expectedFiles.filter(name=>/^merchants\/[a-f0-9]{2}\.json\.gz$/.test(name))){
     const shard=readJson(name);if(!shard||Array.isArray(shard)){addError(`invalid merchant shard: ${name}`);continue;}
@@ -181,7 +182,8 @@ export function verifyData({root,input,builder}={}){
   }
   const counts={merchants:merchantCount,articles:articleCount,products:products.length,news:news.length,relations:relations.length,catalog:catalog.length,evidence:evidenceCount,shards:expectedFiles.filter(name=>name.startsWith('merchants/')).length};
   for(const key of ['merchants','products','news','relations'])if(counts[key]!==manifest.counts?.[key])addError(`manifest ${key} count mismatch`);
-  if(merchantCount!==catalog.length||articleCount!==manifest.articleCount||manifest.inputMerchants!==merchantCount+manifest.excludedPrivate||manifest.reconciled!==true)addError('merchant/article/input totals do not reconcile');
+  const exclusionsAreValid=[manifest.excludedPrivate,manifest.excludedNameQuality].every(value=>Number.isSafeInteger(value)&&value>=0);
+  if(merchantCount!==catalog.length||articleCount!==manifest.articleCount||!exclusionsAreValid||manifest.inputMerchants!==merchantCount+manifest.excludedPrivate+manifest.excludedNameQuality||manifest.reconciled!==true)addError('merchant/article/input totals do not reconcile');
   if(!same(stableMap(manifest.provinces??[]),mapValue(provinces)))addError('province count mismatch');
   if(!same(stableMap(manifest.types??[]),mapValue(types)))addError('type count mismatch');
   if(!same(stableMap(manifest.sources??[],'id'),mapValue(sources)))addError('source count mismatch');
