@@ -136,4 +136,4 @@ jobs:
           ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o IdentitiesOnly=yes \
             -o StrictHostKeyChecking=yes -o ConnectTimeout=15 \
             -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" \
-            "sudo mkdir -p '$RELEASE_DIR' && sudo tar -xzf '$RELEASE_ARCHIVE' -C '$RELEASE_DIR' && rm -f '$RELEASE_ARCHIVE' && sudo bash '$RELEASE_DIR/deploy/configure-article-https.sh' && sudo bash '$RELEASE_DIR/deploy/activate.sh' '$RELEASE_DIR'"
+            "sudo mkdir -p '$RELEASE_DIR' && sudo tar -xzf '$RELEASE_ARCHIVE' -C '$RELEASE_DIR' && rm -f '$RELEASE_ARCHIVE' && sudo /bin/bash '$RELEASE_DIR/deploy/configure-article-https.sh' && sudo /bin/bash '$RELEASE_DIR/deploy/activate.sh' '$RELEASE_DIR'"
