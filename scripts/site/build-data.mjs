@@ -31,7 +31,7 @@ function publicText(value,max=1200){
 function merchantExclusionReason(row){
   if(row.isolated||row.provider_type==='personal_or_unverified')return 'private';
   const name=publicText(row.name,400);
-  if(/^(?:[?\uFFFD]|\(名称未识别\))/.test(name))return 'name_quality';
+  if(/^(?:[?\uFFFD]|\(名称未识别\))|\?{2,}/.test(name))return 'name_quality';
   return null;
 }
 function texts(value,max=1200){return unique(list(value).map(item=>publicText(typeof item==='object'?item?.value:item,max)).filter(Boolean));}

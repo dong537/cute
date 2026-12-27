@@ -36,6 +36,8 @@ test('name-quality exclusions must reconcile and bad names cannot leak into the 
     assert.equal(verifyData({root:f.root}).ok,false);
     f.manifest.excludedNameQuality=1;f.catalog[0].name='?坏名称';f.save();
     const result=verifyData({root:f.root});assert.equal(result.ok,false);assert.ok(result.errors.some(error=>error.includes('name requires quality review')));
+    f.catalog[0].name='商家??名称';f.merchant.name=f.catalog[0].name;f.merchant.article.title=f.catalog[0].name+'：公开资料与来源核对';f.merchant.article.claims[1].value=f.catalog[0].name;f.merchant.article.lead=f.catalog[0].name+'的来源资料';f.save();
+    const repeatedQuestionMarkResult=verifyData({root:f.root});assert.equal(repeatedQuestionMarkResult.ok,false);assert.ok(repeatedQuestionMarkResult.errors.some(error=>error.includes('name requires quality review')));
   }finally{f.cleanup();}
 });
 test('private field, email, phone, local path and sensitive URL parameters fail publication audit',()=>{

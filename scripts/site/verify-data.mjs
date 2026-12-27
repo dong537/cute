@@ -11,7 +11,7 @@ const PHONE=/(?<!\d)(?:0\d{2,3}[-\s]?\d{7,8}|(?:400|800)[-\s]?\d{3}[-\s]?\d{4})(
 const EMAIL=/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
 const LOCAL_PATH=/(?:[A-Za-z]:[\\/]|\\\\[^\\\s]+[\\])/g;
 const ID=/^(pet|funeral)_[a-f0-9]{24}$/;
-const NAME_QUALITY_EXCLUSION=/^(?:[?\uFFFD]|\(名称未识别\))/;
+const NAME_QUALITY_EXCLUSION=/^(?:[?\uFFFD]|\(名称未识别\))|\?{2,}/;
 const CONTENT_POLICY={skill:'seo-content',version:'2.5.0',framework:'E-E-A-T',policyRevision:'2026-11-29-v2',generationMode:'evidence_rules',humanReviewed:false};
 const allowed={
   catalog:['id','name','province','city','district','type','address','categories','services','asOf','sources'],
