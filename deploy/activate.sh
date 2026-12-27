@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -euo pipefail # Fail on command errors, unset variables, and pipeline failures
 
 release_dir="${1:?release directory is required}"
 app_dir=/opt/cute
