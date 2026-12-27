@@ -49,9 +49,16 @@ jobs:
           DEPLOY_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          ARTICLE_UPLOAD_KEY_1_SHA256: ${{ secrets.ARTICLE_UPLOAD_KEY_1_SHA256 }}
+          ARTICLE_UPLOAD_KEY_2_SHA256: ${{ secrets.ARTICLE_UPLOAD_KEY_2_SHA256 }}
+          ARTICLE_UPLOAD_KEY_3_SHA256: ${{ secrets.ARTICLE_UPLOAD_KEY_3_SHA256 }}
         run: |
           if [ -z "$DEPLOY_KEY" ] || [ -z "$DEPLOY_HOST" ] || [ -z "$DEPLOY_USER" ]; then
             echo "::error::Configure DEPLOY_SSH_KEY, DEPLOY_HOST and DEPLOY_USER in repository Actions secrets."
+            exit 1
+          fi
+          if [ -z "$ARTICLE_UPLOAD_KEY_1_SHA256" ] || [ -z "$ARTICLE_UPLOAD_KEY_2_SHA256" ] || [ -z "$ARTICLE_UPLOAD_KEY_3_SHA256" ]; then
+            echo "::error::Configure ARTICLE_UPLOAD_KEY_1_SHA256, ARTICLE_UPLOAD_KEY_2_SHA256 and ARTICLE_UPLOAD_KEY_3_SHA256 in repository Actions secrets."
             exit 1
           fi
 
@@ -87,6 +94,37 @@ jobs:
                 -o StrictHostKeyChecking=yes -o ConnectTimeout=15 \
                 -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" "cat > '$RELEASE_ARCHIVE'"
 
+      - name: Provision article upload credential hashes
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || 22 }}
+          ARTICLE_UPLOAD_KEY_1_SHA256: ${{ secrets.ARTICLE_UPLOAD_KEY_1_SHA256 }}
+          ARTICLE_UPLOAD_KEY_2_SHA256: ${{ secrets.ARTICLE_UPLOAD_KEY_2_SHA256 }}
+          ARTICLE_UPLOAD_KEY_3_SHA256: ${{ secrets.ARTICLE_UPLOAD_KEY_3_SHA256 }}
+        run: |
+          names=(ARTICLE_UPLOAD_KEY_1_SHA256 ARTICLE_UPLOAD_KEY_2_SHA256 ARTICLE_UPLOAD_KEY_3_SHA256)
+          for name in "${names[@]}"; do
+            if [[ -n "${!name}" && ! "${!name}" =~ ^[0-9a-f]{64}$ ]]; then
+              echo "::error::$name must be a lowercase SHA-256 digest."
+              exit 1
+            fi
+          done
+          {
+            for name in "${names[@]}"; do
+              printf '%s=%s\n' "$name" "${!name}"
+            done
+          } | ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o IdentitiesOnly=yes \
+              -o StrictHostKeyChecking=yes -o ConnectTimeout=15 \
+              -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" \
+              'sudo bash -ec '"'"'
+                install -d -o root -g root -m 0700 /etc/cute
+                temp=$(mktemp /etc/cute/.article-upload.XXXXXX)
+                trap "rm -f -- \"$temp\"" EXIT
+                cat > "$temp"
+                mv -fT -- "$temp" /etc/cute/article-upload.env
+              '"'"''
+
       - name: Activate release with health check and rollback
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
@@ -98,4 +136,4 @@ jobs:
           ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o IdentitiesOnly=yes \
             -o StrictHostKeyChecking=yes -o ConnectTimeout=15 \
             -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" \
-            "sudo mkdir -p '$RELEASE_DIR' && sudo tar -xzf '$RELEASE_ARCHIVE' -C '$RELEASE_DIR' && rm -f '$RELEASE_ARCHIVE' && sudo bash '$RELEASE_DIR/deploy/activate.sh' '$RELEASE_DIR'"
+            "sudo mkdir -p '$RELEASE_DIR' && sudo tar -xzf '$RELEASE_ARCHIVE' -C '$RELEASE_DIR' && rm -f '$RELEASE_ARCHIVE' && sudo bash '$RELEASE_DIR/deploy/configure-article-https.sh' && sudo bash '$RELEASE_DIR/deploy/activate.sh' '$RELEASE_DIR'"

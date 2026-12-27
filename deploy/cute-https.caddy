@@ -1,0 +1,21 @@
+{
+	auto_https disable_redirects
+	default_sni 43.142.180.38
+}
+
+:80 {
+	@upload path /api/articles /api/articles/
+	respond @upload "Article uploads require HTTPS." 426
+	reverse_proxy 127.0.0.1:3000
+}
+
+https://43.142.180.38 {
+	tls {
+		issuer acme {
+			dir https://acme-v02.api.letsencrypt.org/directory
+			profile shortlived
+			disable_tlsalpn_challenge
+		}
+	}
+	reverse_proxy 127.0.0.1:3000
+}

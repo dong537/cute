@@ -59,3 +59,5 @@ node scripts/site/verify-data.mjs --root data/published-next --input data/pet-so
 项目包含 Ubuntu 部署脚本和 GitHub Actions 工作流。首次部署前，在服务器上以 root 运行 `deploy/bootstrap-ubuntu.sh`，它会安装 Node.js 24、Nginx 和 systemd 服务。之后在仓库的 Actions secrets 中配置 `DEPLOY_HOST`、`DEPLOY_USER`、`DEPLOY_PORT` 和 `DEPLOY_SSH_KEY`。推送 `master` 会上传新的源码快照，在服务器构建并重启 `cute.service`，随后通过本机 3000 端口健康检查。
 
 工作流不会把私钥写入仓库。服务器的 SSH 用户必须具备无密码 `sudo` 权限，且部署公钥已写入该用户的 `~/.ssh/authorized_keys`。
+
+同事通过 AI 上传的文章会立即公开显示在投稿列表。请求格式和错误码见 [文章投稿 API](docs/content/article-upload-api.md)。

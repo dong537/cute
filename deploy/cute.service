@@ -9,6 +9,8 @@ Group=cute
 WorkingDirectory=/opt/cute/current
 Environment=NODE_ENV=production
 Environment=NEXT_TELEMETRY_DISABLED=1
+EnvironmentFile=-/etc/cute/article-upload.env
+UMask=0027
 ExecStart=/usr/bin/npm run start -- --hostname 127.0.0.1 --port 3000
 Restart=always
 RestartSec=5
