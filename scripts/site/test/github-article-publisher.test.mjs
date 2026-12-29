@@ -176,7 +176,7 @@ function fakeGitHub(options = {}) {
 }
 
 async function publish(fetchImpl) {
-  return publishArticle({ draft, confirmedMerchantId: merchant.id, baseDir: process.cwd(), fetchImpl });
+  return publishArticle({ draft, baseDir: process.cwd(), fetchImpl });
 }
 
 function categorizedDraft(category, overrides = {}) {
@@ -358,7 +358,6 @@ test('rejects ambiguous merchant matches and deterministic article ID reuse befo
   const ambiguous = fakeGitHub();
   await withToken(opaqueToken, () => assert.rejects(publishArticle({
     draft: { ...draft, merchant: { name: merchant.name, region: { province: merchant.province } } },
-    confirmedMerchantId: merchant.id,
     baseDir: process.cwd(),
     fetchImpl: ambiguous.fetchImpl
   }), error => error.code === 'invalid_draft' && error.message.includes('多个')));

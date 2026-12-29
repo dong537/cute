@@ -93,7 +93,7 @@ async function main([command, ...args]) {
     } catch {
       throw new PublicationError('invalid_draft', '请在草稿中将 category 填为 merchant、education 或 consultation。');
     }
-    if (category === 'merchant' && !merchantId.test(options.confirm ?? '')) throw usageError();
+    if (category === 'merchant' && options.confirm && !merchantId.test(options.confirm)) throw usageError();
     if (category !== 'merchant' && options.confirm) {
       throw new PublicationError('invalid_draft', '科普和咨询文章不需要机构确认 ID。');
     }

@@ -42,7 +42,7 @@ function categorizedDraft(category, overrides = {}) {
 }
 
 function prepareArticle(overrides = {}, baseDir) {
-  return createArticleFiles({ draft: draft(overrides), catalog: [merchant, secondMerchant], confirmedMerchantId: merchant.id, baseDir, publishedAt: timestamp });
+  return createArticleFiles({ draft: draft(overrides), catalog: [merchant, secondMerchant], baseDir, publishedAt: timestamp });
 }
 
 function catalogFiles(catalog) {
@@ -108,13 +108,14 @@ test('catalog accepts the correct manifest and rejects mismatched bytes, counts 
   assert.throws(() => parseCatalog(Buffer.from(JSON.stringify(duplicate.manifest)), duplicate.compressed), /duplicate merchant/);
 });
 
-test('requires a valid draft and explicit confirmation before creating canonical article files', async () => {
+test('automatically binds a unique directory match and rejects a mismatched optional merchant ID', async () => {
   const first = await prepareArticle();
   const second = await prepareArticle({ title: '就诊前的资料核对', summary: '另一版摘要' });
   assert.match(first.article.id, /^[a-f0-9]{32}$/);
   assert.equal(first.article.id, second.article.id);
   assert.equal(first.article.title, '就诊前的资料核对');
   assert.equal(first.article.category, 'merchant');
+  assert.equal(first.article.merchantId, merchant.id);
   assert.equal(first.article.publishedAt, timestamp);
   assert.equal(first.files[0].path, 'data/articles/' + merchant.id + '/' + first.article.id + '.json');
   assert.deepEqual(JSON.parse(first.files[0].bytes), first.article);

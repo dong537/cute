@@ -150,7 +150,7 @@ test('the local CLI returns catalog-backed candidates and refuses submission wit
 
   const env = { ...process.env };
   delete env.GH_TOKEN;
-  const submit = spawnSync(process.execPath, [cli, 'submit', '--draft', draftPath, '--confirm', merchant.id], {
+  const submit = spawnSync(process.execPath, [cli, 'submit', '--draft', draftPath], {
     encoding: 'utf8',
     env
   });

@@ -279,7 +279,9 @@ export async function createArticleFiles({ draft, catalog, confirmedMerchantId, 
     if (!Object.hasOwn(draft, 'merchant')) throw new Error('Merchant article requires a merchant selector');
     const result = matchMerchant(catalog, draft.merchant);
     if (result.status !== 'matched') throw new Error('Merchant selector is ' + result.status);
-    if (confirmedMerchantId !== result.merchant.id) throw new Error('Confirmed merchant ID does not match the selected merchant');
+    if (confirmedMerchantId !== undefined && confirmedMerchantId !== result.merchant.id) {
+      throw new Error('Confirmed merchant ID does not match the selected merchant');
+    }
     merchantId = result.merchant.id;
   } else if (Object.hasOwn(draft, 'merchant') || confirmedMerchantId) {
     throw new Error('Non-merchant articles must not contain a merchant selector');
