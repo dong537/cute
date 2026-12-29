@@ -67,6 +67,8 @@ export async function Shell({
       <footer className="frame">
         <b>宠医信源</b>
         第三方公开资料快照，可能存在重复或过期。出发前请与医院确认。
+        <Link href="/submissions">投稿文章</Link>
+        <Link href="/medical-sources">医疗信源</Link>
         <Link href="/?page=sources">资料说明</Link>
       </footer>
     </div>

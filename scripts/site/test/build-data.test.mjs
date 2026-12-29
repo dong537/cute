@@ -46,6 +46,14 @@ test('removes labeled local phone numbers and contact-bearing source URL values'
   assert.equal(text.includes('13800138000'),false);
 });
 
+test('isolates leading corruption markers and fallback names while preserving embedded question marks',()=>{
+  const excludedNames=['?虎宠物(南玫二期店)','?U Station 光有宠物·加油站','(名称未识别)成华区免疫点','�名称损坏'];
+  const repeatedQuestionMarks=['初??沫沫面包店','I??PET宠物酒店','动物农场 ????(龙茗店)','木木月宠物工作室??CFA猫舍'];
+  for(const name of excludedNames)assert.equal(projectMerchant(merchant({name}),'pet'),null,name);
+  for(const name of repeatedQuestionMarks)assert.equal(projectMerchant(merchant({name}),'pet'),null,name);
+  assert.equal(projectMerchant(merchant({name:'优宠门店?宠物用品'}),'pet').name,'优宠门店?宠物用品');
+});
+
 test('builds the full pet catalog, stable detail shards, source counts and immutable input receipt',()=>{
   const root=mkdtempSync(join(tmpdir(),'site-pet-data-'));
   try{
@@ -62,6 +70,24 @@ test('builds the full pet catalog, stable detail shards, source counts and immut
     assert.equal(readFileSync(join(input,'merchants-clean.jsonl'),'utf8'),raw);
     assert.equal(result.inputs[0].file,'merchants-clean.jsonl');assert.match(result.inputs[0].sha256,/^[a-f0-9]{64}$/);
     assert.throws(()=>buildData({kind:'pet',input,output}),/exists/);
+  }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test('separately counts name-quality exclusions and reconciles input records',()=>{
+  const root=mkdtempSync(join(tmpdir(),'site-pet-name-quality-'));
+  try{
+    const input=join(root,'cleaned');mkdirSync(input);const output=join(root,'published');
+    const rows=[merchant(),merchant({record_id:id('pet',2),name:'?虎宠物(南玫二期店)'}),
+      merchant({record_id:id('pet',3),name:'(名称未识别)成华区免疫点'}),
+      merchant({record_id:id('pet',4),name:'优宠门店?宠物用品'}),
+      merchant({record_id:id('pet',5),name:'初??沫沫面包店'}),
+      merchant({record_id:id('pet',6),name:'木木月宠物工作室??CFA猫舍'}),
+      merchant({record_id:id('pet',7),isolated:true})];
+    writeFileSync(join(input,'merchants-clean.jsonl'),rows.map(JSON.stringify).join('\n')+'\n');
+    const result=buildData({kind:'pet',input,output});
+    assert.equal(result.inputMerchants,7);assert.equal(result.counts.merchants,2);
+    assert.equal(result.excludedPrivate,1);assert.equal(result.excludedNameQuality,4);assert.equal(result.reconciled,true);
+    assert.deepEqual(compressed(join(output,'catalog.json.gz')).map(row=>row.name).sort(),['示例宠物医院','优宠门店?宠物用品'].sort());
   }finally{rmSync(root,{recursive:true,force:true});}
 });
 

@@ -1,26 +1,27 @@
 {
   "schemaVersion": 1,
   "kind": "pet",
-  "generatedAt": "2026-11-29T15:59:06.353Z",
+  "generatedAt": "2026-12-27T02:55:59.979Z",
   "asOf": "2026-11-29T11:37:21.323Z",
   "counts": {
-    "merchants": 100907,
+    "merchants": 100900,
     "products": 0,
     "news": 0,
     "relations": 0
   },
   "inputMerchants": 100907,
   "excludedPrivate": 0,
-  "articleCount": 100907,
+  "excludedNameQuality": 7,
+  "articleCount": 100900,
   "reviewStatus": "not_human_reviewed",
   "provinces": [
     {
       "name": "江苏省",
-      "count": 9726
+      "count": 9725
     },
     {
       "name": "广东省",
-      "count": 8468
+      "count": 8466
     },
     {
       "name": "山东省",
@@ -36,7 +37,7 @@
     },
     {
       "name": "上海市",
-      "count": 5725
+      "count": 5723
     },
     {
       "name": "辽宁省",
@@ -44,7 +45,7 @@
     },
     {
       "name": "北京市",
-      "count": 4732
+      "count": 4731
     },
     {
       "name": "河北省",
@@ -72,7 +73,7 @@
     },
     {
       "name": "地区未提供",
-      "count": 2636
+      "count": 2635
     },
     {
       "name": "吉林省",
@@ -150,7 +151,7 @@
   "types": [
     {
       "name": "宠物店铺",
-      "count": 67882
+      "count": 67876
     },
     {
       "name": "宠物医院",
@@ -158,7 +159,7 @@
     },
     {
       "name": "宠物服务",
-      "count": 2864
+      "count": 2863
     },
     {
       "name": "宠物寄养",
@@ -173,7 +174,7 @@
     {
       "id": "uchongs",
       "name": "优宠网",
-      "count": 94171
+      "count": 94165
     },
     {
       "id": "mengchong",
@@ -183,7 +184,7 @@
     {
       "id": "achong",
       "name": "爱宠网",
-      "count": 2308
+      "count": 2307
     },
     {
       "id": "bagong",
@@ -206,7 +207,7 @@
   ],
   "files": {
     "catalog.json.gz": {
-      "bytes": 6549139
+      "bytes": 6548574
     },
     "products.json.gz": {
       "bytes": 22
@@ -443,7 +444,7 @@
       "bytes": 93154
     },
     "merchants/4b.json.gz": {
-      "bytes": 94003
+      "bytes": 93774
     },
     "merchants/4c.json.gz": {
       "bytes": 81555
@@ -635,7 +636,7 @@
       "bytes": 91429
     },
     "merchants/8b.json.gz": {
-      "bytes": 94024
+      "bytes": 93769
     },
     "merchants/8c.json.gz": {
       "bytes": 89789
@@ -674,7 +675,7 @@
       "bytes": 92297
     },
     "merchants/98.json.gz": {
-      "bytes": 91998
+      "bytes": 91801
     },
     "merchants/99.json.gz": {
       "bytes": 92690
@@ -854,7 +855,7 @@
       "bytes": 96256
     },
     "merchants/d4.json.gz": {
-      "bytes": 92203
+      "bytes": 91228
     },
     "merchants/d5.json.gz": {
       "bytes": 97975
@@ -863,7 +864,7 @@
       "bytes": 93046
     },
     "merchants/d7.json.gz": {
-      "bytes": 102489
+      "bytes": 102285
     },
     "merchants/d8.json.gz": {
       "bytes": 90881
@@ -953,7 +954,7 @@
       "bytes": 88257
     },
     "merchants/f5.json.gz": {
-      "bytes": 93222
+      "bytes": 92547
     },
     "merchants/f6.json.gz": {
       "bytes": 87718
