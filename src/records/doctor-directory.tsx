@@ -61,7 +61,7 @@ export function DoctorDirectory({p,result}:{p:Record<string,string>;result:Await
   return <div className="journey stack doctors-list">
     <div className="sim-bar"><span>模拟数据</span>所属医院来自公开目录。医生及排班为模拟数据，实际出诊请向医院核实。</div>
     <div className="panel stack">
-      <form className="searchbox" action="/">
+      <form className="searchbox" action={(process.env.NEXT_PUBLIC_BASE_PATH || '') + '/'}>
         {Object.entries(p).filter(([k])=>!['q','n'].includes(k)).map(([k,v])=><input key={k} type="hidden" name={k} value={v}/>)}
         <Search size={19}/><input type="search" aria-label="搜索医生、科室或医院" name="q" defaultValue={p.q} key={p.q||''} placeholder="搜索医生、科室或医院"/>
         <button className="primary">搜索</button>
@@ -73,7 +73,7 @@ export function DoctorDirectory({p,result}:{p:Record<string,string>;result:Await
     </div>
     <div className="head"><b>{p.city||'全国'} · {total.toLocaleString('zh-CN')} 条模拟出诊记录</b>
       <Link href="/?page=doctors">重置筛选</Link>
-      <select aria-label="医生排序" value={p.sort||''} onChange={e=>location.assign(link({sort:e.target.value}))}>
+      <select aria-label="医生排序" value={p.sort||''} onChange={e=>location.assign((process.env.NEXT_PUBLIC_BASE_PATH || '') + link({sort:e.target.value}))}>
         <option value="">默认排序</option><option value="years">经验优先</option>
       </select>
     </div>

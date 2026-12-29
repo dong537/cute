@@ -178,7 +178,7 @@ export default function Prototype({ initial }: { initial: Query }) {
   function go(next: string, fields: Query = {}, stay = false) {
     const q = new URLSearchParams({ city, page: next, ...fields });
     for (const k of Object.keys(fields)) if (!fields[k]) q.delete(k);
-    window.history.pushState({ petNav: true }, '', '/demo?' + q);
+    window.history.pushState({ petNav: true }, '', (process.env.NEXT_PUBLIC_BASE_PATH || '') + '/demo?' + q);
     if (!stay) window.scrollTo({ top: 0, behavior: 'instant' });
     show(null);
   }
@@ -629,7 +629,7 @@ export default function Prototype({ initial }: { initial: Query }) {
       <>
         <section className="banner">
           <div className="frame hero-content">
-            <img src="/hero.png" alt="" />
+            <img src={(process.env.NEXT_PUBLIC_BASE_PATH || '') + '/hero.png'} alt="" />
             <div className="hero-text">
               <h1>
                 给毛孩子找医院，<em>心里有数</em>
@@ -1103,7 +1103,7 @@ export default function Prototype({ initial }: { initial: Query }) {
       <header>
         <div className="frame nav">
           <button className="brandname" onClick={() => go('home')}>
-            <img src="/icon.svg" width="38" alt="" />
+            <img src={(process.env.NEXT_PUBLIC_BASE_PATH || '') + '/icon.svg'} width="38" alt="" />
             宠医信源
           </button>
           {cityPick()}
@@ -1129,7 +1129,7 @@ export default function Prototype({ initial }: { initial: Query }) {
         </div>
       </header>
       <main>
-        <div className="demo-tag">虚构演示 · <a href="/">返回公开资料</a></div>
+        <div className="demo-tag">虚构演示 · <a href={(process.env.NEXT_PUBLIC_BASE_PATH || '') + '/'}>返回公开资料</a></div>
         {titles[page] ? (
           <div className="frame sub">
             <button

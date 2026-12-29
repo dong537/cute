@@ -39,7 +39,7 @@ export async function Shell({
       <header>
         <div className="frame nav">
           <Link href="/" className="brandname">
-            <img src="/icon.svg" width="38" alt="" />
+            <img src={(process.env.NEXT_PUBLIC_BASE_PATH || '') + '/icon.svg'} width="38" alt="" />
             宠医信源
           </Link>
           <City city={city} cities={cities} page={page==='doctors'||page==='learn'?page:'hospitals'} articleId={articleId} category={category} />

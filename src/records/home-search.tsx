@@ -14,7 +14,7 @@ export function HomeSearch({city}:{city:string}){
     <div className="searchtabs" role="group" aria-label="搜索类型">
       {modes.map((m,i)=><button key={m[0]} type="button" aria-pressed={mode===i} className={mode===i?'active':''} onClick={()=>setMode(i)}>{m[1]}</button>)}
     </div>
-    <form className="searchbox" action="/">
+    <form className="searchbox" action={(process.env.NEXT_PUBLIC_BASE_PATH || '') + '/'}>
       <input type="hidden" name="page" value={page}/>
       {city&&<input type="hidden" name="city" value={city}/>}
       <Search size={20}/><input type="search" name="q" placeholder={hint} aria-label={label}/>

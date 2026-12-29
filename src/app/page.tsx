@@ -84,7 +84,7 @@ export default async function Home({
     doctors: '查医生',
   };
   const form = (
-    <form className="searchbox" action="/">
+    <form className="searchbox" action={(process.env.NEXT_PUBLIC_BASE_PATH || '') + '/'}>
       <input type="hidden" name="page" value="hospitals" />
       {Object.entries({tag:p.tag, province:result.province, city:result.city, area:result.area, sort:p.sort})
         .map(([name,value])=>value && <input key={name} type="hidden" name={name} value={value}/>)}
@@ -137,7 +137,7 @@ export default async function Home({
       <>
         <section className="banner">
           <div className="frame hero-content">
-            <img src="/hero.png" alt="" />
+            <img src={(process.env.NEXT_PUBLIC_BASE_PATH || '') + '/hero.png'} alt="" />
             <div className="hero-text">
               <h1>给毛孩子找医院，<em>心里有数</em></h1>
               <p>收录 {formatCount(data.rows.length)} 条医院资料 · 可查看原始信源</p>

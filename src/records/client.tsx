@@ -70,7 +70,7 @@ export function City({
   cities: [string, number][];
   page: 'doctors' | 'hospitals' | 'learn'; category?: string; articleId?: string;
 }) {
-  const base = '/?page=' + page + (articleId ? '&id=' + encodeURIComponent(articleId) : '') + (category ? '&category=' + encodeURIComponent(category) : '');
+  const base = (process.env.NEXT_PUBLIC_BASE_PATH || '') + '/?page=' + page + (articleId ? '&id=' + encodeURIComponent(articleId) : '') + (category ? '&category=' + encodeURIComponent(category) : '');
   const ref = useRef<HTMLDialogElement>(null),
     [q, set] = useState('');
   return (
