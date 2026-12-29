@@ -8,6 +8,7 @@
     "start": "next start --hostname 127.0.0.1",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts scripts/site/test/*.test.mjs",
+    "articles:verify": "node scripts/site/release-articles.mjs verify",
     "data:build": "node scripts/site/build-data.mjs --kind pet --input data/pet-sources/merchant-full-20261125/cleaned-20261129 --output data/published",
     "data:verify": "node scripts/site/verify-data.mjs --root data/published --input data/pet-sources/merchant-full-20261125/cleaned-20261129 --builder scripts/site/build-data.mjs"
   },
@@ -15,7 +16,8 @@
     "next": "16.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "lucide-react": "1.84.0"
+    "lucide-react": "1.84.0",
+    "sharp": "0.35.6"
   },
   "devDependencies": {
     "typescript": "7.0.2",

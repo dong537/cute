@@ -1,18 +1,28 @@
-import { randomUUID } from 'node:crypto';
-import { mkdirSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { statSync } from 'node:fs';
+import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { validateArticleRepository } from '../../scripts/site/article-content.mjs';
 
-export interface PublishedArticleInput {
+interface PublishedArticleImage {
+  name: string;
+  alt: string;
+  sha256: string;
+}
+
+export interface PublishedArticle {
+  id: string;
+  publishedAt: string;
   title: string;
   summary: string;
   author: string;
   sections: { heading: string; paragraphs: string[] }[];
+  merchantId?: string;
+  images?: PublishedArticleImage[];
 }
 
-export interface PublishedArticle extends PublishedArticleInput {
-  id: string;
-  publishedAt: string;
+interface RepositoryArticle extends PublishedArticle {
+  merchantId: string;
+  images: PublishedArticleImage[];
 }
 
 interface ArticleRow {
@@ -21,79 +31,91 @@ interface ArticleRow {
   content: string;
 }
 
-function openStore() {
+function openLegacyStore() {
   const file = process.env.ARTICLE_STORE_PATH ?? (process.env.NODE_ENV === 'production'
     ? '/opt/cute/shared/articles/published.sqlite'
     : join(process.cwd(), 'data', 'private', 'articles', 'published.sqlite'));
 
-  mkdirSync(dirname(file), { recursive: true, mode: 0o750 });
-  const db = new DatabaseSync(file);
-  try {
-    db.exec(`
-      PRAGMA busy_timeout = 5000;
-      CREATE TABLE IF NOT EXISTS published_articles (
-        id TEXT PRIMARY KEY,
-        published_at TEXT NOT NULL,
-        content TEXT NOT NULL,
-        request_key TEXT UNIQUE
-      ) STRICT;
-      CREATE INDEX IF NOT EXISTS published_articles_by_date ON published_articles (published_at DESC, id DESC);
-    `);
-    return db;
-  } catch (error) {
-    db.close();
-    throw error;
-  }
+  if (!statSync(/*turbopackIgnore: true*/ file, { throwIfNoEntry: false })) return null;
+  return new DatabaseSync(file, { readOnly: true });
 }
 
 function toArticle(row: ArticleRow): PublishedArticle {
-  const input = JSON.parse(row.content) as PublishedArticleInput;
-  return { ...input, id: row.id, publishedAt: row.published_at };
+  const { title, summary, author, sections } = JSON.parse(row.content) as PublishedArticle;
+  return { id: row.id, publishedAt: row.published_at, title, summary, author, sections };
 }
 
-export function createPublishedArticle(input: PublishedArticleInput, requestKey: string | null) {
-  const id = randomUUID().replaceAll('-', '');
-  const publishedAt = new Date().toISOString();
-  const content = JSON.stringify(input);
-  const db = openStore();
-  try {
-    const result = db.prepare(`
-      INSERT INTO published_articles (id, published_at, content, request_key)
-      VALUES (?, ?, ?, ?) ON CONFLICT(request_key) DO NOTHING
-    `).run(id, publishedAt, content, requestKey);
-    if (result.changes === 1) return { status: 'created', article: { ...input, id, publishedAt } } as const;
+function compareArticles(a: PublishedArticle, b: PublishedArticle) {
+  return b.publishedAt.localeCompare(a.publishedAt) || b.id.localeCompare(a.id);
+}
 
-    const existing = db.prepare('SELECT id, published_at, content FROM published_articles WHERE request_key = ?')
-      .get(requestKey) as ArticleRow | undefined;
-    if (!existing) throw new Error('Article retry record is missing');
-    if (existing.content !== content) return { status: 'conflict' } as const;
-    return { status: 'existing', article: toArticle(existing) } as const;
-  } finally {
-    db.close();
+async function loadRepository() {
+  const articles: RepositoryArticle[] = await validateArticleRepository(process.cwd());
+  const db = articles.length ? openLegacyStore() : null;
+  if (db) {
+    try {
+      const exists = db.prepare('SELECT 1 FROM published_articles WHERE id = ?');
+      const collision = articles.find(article => exists.get(article.id));
+      if (collision) throw new Error('Release article ID matches a legacy article: ' + collision.id);
+    } finally {
+      db.close();
+    }
   }
+  articles.sort(compareArticles);
+  return {
+    articles,
+    byId: new Map(articles.map(article => [article.id, article])),
+    byMerchant: Map.groupBy(articles, article => article.merchantId),
+  };
 }
 
-export function findPublishedArticle(id: string): PublishedArticle | null {
+let repository: ReturnType<typeof loadRepository> | undefined;
+function getRepository() {
+  // A production process runs against an immutable release.
+  if (process.env.NODE_ENV !== 'production') return loadRepository();
+  return repository ??= loadRepository();
+}
+
+export async function listMerchantArticles(merchantId: string): Promise<RepositoryArticle[]> {
+  return (await getRepository()).byMerchant.get(merchantId) ?? [];
+}
+
+export async function findPublishedArticle(id: string): Promise<PublishedArticle | null> {
   if (!/^[a-f0-9]{32}$/.test(id)) return null;
-  const db = openStore();
-  try {
-    const row = db.prepare('SELECT id, published_at, content FROM published_articles WHERE id = ?')
-      .get(id) as ArticleRow | undefined;
-    return row ? toArticle(row) : null;
-  } finally {
-    db.close();
+  const db = openLegacyStore();
+  if (db) {
+    try {
+      const row = db.prepare('SELECT id, published_at, content FROM published_articles WHERE id = ?')
+        .get(id) as ArticleRow | undefined;
+      if (row) return toArticle(row);
+    } finally {
+      db.close();
+    }
   }
+  return (await getRepository()).byId.get(id) ?? null;
 }
 
-export function listPublishedArticles(page: number, pageSize: number) {
-  const db = openStore();
+export async function listPublishedArticles(page: number, pageSize: number) {
+  const { articles: releaseArticles } = await getRepository();
+  const offset = (page - 1) * pageSize;
+  const db = openLegacyStore();
+  if (!db) return { articles: releaseArticles.slice(offset, offset + pageSize), total: releaseArticles.length };
+
   try {
-    const { total } = db.prepare('SELECT COUNT(*) AS total FROM published_articles').get() as { total: number };
+    const { total: legacyCount } = db.prepare('SELECT COUNT(*) AS total FROM published_articles').get() as { total: number };
+    const total = legacyCount + releaseArticles.length;
+    if (offset >= total) return { articles: [], total };
+
+    // Even if all release articles come first, these legacy rows still precede the requested page.
+    const legacyOffset = Math.max(0, offset - releaseArticles.length);
+    const start = offset - legacyOffset;
     const rows = db.prepare(`
       SELECT id, published_at, content FROM published_articles
       ORDER BY published_at DESC, id DESC LIMIT ? OFFSET ?
-    `).all(pageSize, (page - 1) * pageSize) as unknown as ArticleRow[];
-    return { articles: rows.map(toArticle), total };
+    `).all(start + pageSize, legacyOffset) as unknown as ArticleRow[];
+
+    const articles = [...releaseArticles, ...rows.map(toArticle)].sort(compareArticles);
+    return { articles: articles.slice(start, start + pageSize), total };
   } finally {
     db.close();
   }

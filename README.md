@@ -14,7 +14,7 @@ npm run build
 npm run start -- --port 3000
 ```
 
-打开终端输出的本地地址。开发时用 `npm run dev`。运行目录必须是本项目根目录。生产部署需要兼容 Node.js 的 Next.js 运行时，并包含 `data/published/`；本轮没有部署线上服务。
+打开终端输出的本地地址。开发时用 `npm run dev`。运行目录必须是本项目根目录。生产部署需要兼容 Node.js 的 Next.js 运行时，并包含 `data/published/`。
 
 ## 数据与文章
 
@@ -42,6 +42,8 @@ node scripts/site/verify-data.mjs --root data/published-next --input data/pet-so
 | `/regions` | 地区索引 |
 | `/merchants/{id}` | 商家档案及来源 |
 | `/articles/{id}` | 对应商家的资料文章 |
+| `/submissions` | 投稿文章列表 |
+| `/submissions/{id}` | 投稿正文、配图和关联商家 |
 | `/methodology` | 数据范围、清洗方法和核对方法 |
 
 本地爬虫位于 `scripts/pet-sources/`，与网站运行路径独立；网站不在请求过程中发起远程采集。
@@ -56,8 +58,8 @@ node scripts/site/verify-data.mjs --root data/published-next --input data/pet-so
 
 ## 生产部署与持续交付
 
-项目包含 Ubuntu 部署脚本和 GitHub Actions 工作流。首次部署前，在服务器上以 root 运行 `deploy/bootstrap-ubuntu.sh`，它会安装 Node.js 24、Nginx 和 systemd 服务。之后在仓库的 Actions secrets 中配置 `DEPLOY_HOST`、`DEPLOY_USER`、`DEPLOY_PORT` 和 `DEPLOY_SSH_KEY`。推送 `master` 会上传新的源码快照，在服务器构建并重启 `cute.service`，随后通过本机 3000 端口健康检查。
+项目包含 Ubuntu 部署脚本和 GitHub Actions 工作流。首次部署在服务器上以 root 运行 `deploy/bootstrap-ubuntu.sh`。当前生产工作流依赖服务器已有的 Caddy HTTPS 入口。GitHub Actions 只需配置 `DEPLOY_SSH_KEY`，内容使用 `xy.pem` 私钥；服务器目标固定为 `ubuntu@43.142.180.38`。推送 `master` 通过类型检查、测试、`npm run articles:verify` 和构建后，工作流上传源码快照。服务器构建、切换 `cute.service`，并验证本机 3000 端口的 release SHA 及新增或变更文章。
 
 工作流不会把私钥写入仓库。服务器的 SSH 用户必须具备无密码 `sudo` 权限，且部署公钥已写入该用户的 `~/.ssh/authorized_keys`。
 
-同事通过 AI 上传的文章会立即公开显示在投稿列表。请求格式和错误码见 [文章投稿 API](docs/content/article-upload-api.md)。
+同事用个人 fine-grained GitHub token 和发布 CLI 查找机构并提交稿件。工作流部署通过后，文章会出现在投稿列表和关联商家档案。稿件格式、凭证输入、发布命令和状态说明见 [GitHub 文章发布流程](docs/content/article-upload-api.md)。

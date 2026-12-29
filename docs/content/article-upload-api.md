@@ -1,80 +1,78 @@
-# 文章上传 API
+# GitHub 文章发布流程
 
-在 AI 工具的凭证设置中保存分配给你的令牌，供工具作为环境变量 `CUTE_ARTICLE_UPLOAD_TOKEN` 读取。工具调用 `POST https://43.142.180.38/api/articles`，并发送下面两个请求头。
+发布分支为 `master`。同事用本人的 GitHub fine-grained personal access token，通过仓库中的 CLI 将文章和图片提交到该分支。仓库校验和部署工作流通过、服务器切换成功并通过文章及资源健康检查后，文章会进入投稿文章列表及匹配的机构档案。
 
-| 请求头 | 值 |
-| --- | --- |
-| `Authorization` | `Bearer <令牌>` |
-| `Content-Type` | `application/json`，UTF-8 |
+## 凭证
 
-上传成功后，正文立即出现在[公开文章列表](https://43.142.180.38/submissions)。任何读者都可以打开响应返回的文章地址。
+在 GitHub 创建只选择 `dong537/cute` 的 fine-grained token。只需仓库权限 `Contents: Read and write` 和 GitHub 必需的 `Metadata: Read`。不要授予 Actions、Administration 或 Issues 权限。仓库分支规则仍适用于 token 用户，若规则不允许直接更新 `master`，发布会失败并报告 GitHub 拒绝。
 
-## 请求正文
+Token 只在使用者自己的终端进程环境中短暂存在。不要放在草稿、receipt、命令行参数、URL、配置文件、浏览器存储、共享机器配置或服务器中。PowerShell 示例如下。
+
+```powershell
+node scripts/site/publish-article.mjs match --draft .\draft.json
+if ($LASTEXITCODE -ne 0) { throw '机构匹配未完成' }
+$merchantId = Read-Host '核对机构后输入匹配结果中的 ID'
+$token = Read-Host 'GitHub fine-grained token' -AsSecureString
+try {
+  $env:GH_TOKEN = [System.Net.NetworkCredential]::new('', $token).Password
+  $receipt = node scripts/site/publish-article.mjs submit --draft .\draft.json --confirm $merchantId
+  $submitExitCode = $LASTEXITCODE
+  if ($receipt) { $receipt | Set-Content .\article-receipt.json -Encoding utf8 }
+  if ($submitExitCode -ne 0) { throw 'GitHub 提交未完成或需要核对发布回执' }
+} finally {
+  Remove-Item Env:GH_TOKEN -ErrorAction SilentlyContinue
+  $token.Dispose()
+}
+```
+
+`submit` 在创建 Git 对象前通过 GitHub API 检查当前登录账号、目标仓库和 push 权限，并再次使用目标分支上的权威机构目录匹配草稿。遇到认证、权限、限流、网络、冲突、仓库规则或提交结果不确定时，命令返回非零状态，不会输出成功状态。若返回 commit 未确认的 receipt，可用 `status` 只读核对。
+
+## 草稿格式
+
+草稿是 UTF-8 JSON。机构名称和地区都参与匹配。重名时命令返回机构 ID、地区、地址和机构页面相对 URL，选择后把稳定 ID 写入 `merchant.id` 并重跑匹配。 默认最多显示 30 个候选，结果同时返回候选总数和是否截断；被截断时请补充城市、区县、机构 ID 或更具体地址后重新匹配。无匹配、歧义、字段不足或确认 ID 不一致时不会写入仓库。
 
 ```json
 {
+  "merchant": {
+    "name": "机构目录中的名称",
+    "region": {
+      "province": "湖南省",
+      "city": "长沙市",
+      "district": "雨花区"
+    }
+  },
   "title": "文章标题",
-  "summary": "给读者看的文章摘要。",
-  "author": "公开署名",
+  "summary": "简要摘要",
+  "author": "作者或来源署名",
   "sections": [
     {
-      "heading": "小标题",
-      "paragraphs": ["正文第一段。", "正文第二段。"]
+      "heading": "小节标题",
+      "paragraphs": ["正文段落。", "另一个正文段落。"]
     }
+  ],
+  "images": [
+    { "file": "images/photo.png", "alt": "配图说明" }
   ]
 }
 ```
 
-`author` 可以省略。正文以纯文本显示。标题最多 160 字符，摘要最多 500 字符，署名最多 80 字符。每篇文章包含 1 至 12 个小节，每节标题最多 100 字符，每节包含 1 至 12 段，每段最多 5,000 字符。所有文字合计最多 40,000 字符，整个请求最多 100,000 字节。
+`merchant.id` 可在核对候选后补入。`merchant.address` 可用于精确匹配目录地址。地区至少提供省、市、区县之一。图片路径相对于草稿文件所在目录，只接受单帧 PNG、JPEG 和 WebP。最多 8 张，每张不超过 8 MiB，合计不超过 24 MiB。程序校验真实文件格式、解码结果、尺寸、相对路径、ALT 文本和哈希。正文按 schema 中定义的普通文本显示，页面会转义 HTML 字符。正文最长 40,000 个字符，单篇 JSON 不超过 512 KiB。
 
-建议 AI 工具为每篇稿件生成一个 UUID 作为 `Idempotency-Key`。网络错误后重试时保留同一个请求头和相同正文，服务会返回首次发布的文章地址。
+## 提交和状态
 
-## Python 示例
-
-把正文保存在 UTF-8 的 `article.json`。在 AI 工具的运行环境设置令牌后，以下脚本会打印公开链接。
-
-```python
-import os
-from pathlib import Path
-from urllib.parse import urljoin
-from urllib.request import Request, urlopen
-from uuid import uuid4
-import json
-
-base_url = "https://43.142.180.38"
-request = Request(
-    base_url + "/api/articles",
-    data=Path("article.json").read_bytes(),
-    headers={
-        "Authorization": "Bearer " + os.environ["CUTE_ARTICLE_UPLOAD_TOKEN"],
-        "Content-Type": "application/json",
-        "Idempotency-Key": str(uuid4()),
-    },
-    method="POST",
-)
-with urlopen(request, timeout=30) as response:
-    print(urljoin(base_url, json.load(response)["url"]))
+```powershell
+node scripts/site/publish-article.mjs status --receipt .\article-receipt.json
 ```
 
-使用同一个 `Request` 对象执行重试，即可保留原来的 `Idempotency-Key`。跨进程重试时需先保存此值。
+`submit` 输出不含 token 的 JSON receipt，包含提交 SHA、机构 ID 和图片哈希。将这段 JSON 保存到本机文件后，`status` 可检查 GitHub Actions 结果以及生产 release 标记、文章页、机构档案链接和实际图片内容。退出码 0 表示文章和图片均已在生产验证，2 表示工作流仍在运行，1 表示失败或尚不能确认部署。CI 失败或部署失败不会报告为发布成功。工作流部署阶段保留现有服务器版本切换和回滚。
 
-## 响应状态
+## 仓库路径与公开页面
 
-| 状态码 | 含义 |
-| --- | --- |
-| `201` | 已公开，响应包含 `id`、`publishedAt` 和相对地址 `url` |
-| `200` | 相同凭证、请求键和正文已提交，返回同一个公开地址 |
-| `400` | JSON 或文章字段不符合要求 |
-| `401` | 令牌缺失、无效或已撤销 |
-| `403` | 上传需要 HTTPS |
-| `409` | 此请求键已有不同正文，为新文章生成新的请求键 |
-| `413` | 请求正文超过大小限制 |
-| `415` | 请求头需要指定 `application/json` |
-| `429` | 每个令牌每小时最多 20 次请求，等待 `Retry-After` 指定的秒数 |
-| `503` | 投稿服务暂不可用，可以使用原请求键重试 |
+- 文章：`data/articles/<merchantId>/<articleId>.json`
+- 图片：`public/article-media/<merchantId>/<articleId>/<01.jpg|01.png|01.webp>`
+- 文章详情：`/submissions/<articleId>`
+- 机构档案：`/merchants/<merchantId>`
 
-## 运维
+文章和所有图片在一个 Git commit 中提交。文章 ID 由稳定机构 ID 与规范化标题确定。同机构下相同标题会发生路径冲突并停止提交。CI 在类型检查、测试之后验证每篇文章的 schema、机构目录和详情分片引用、图片哈希及文件完整性，然后构建。仅 `master` push 会部署。服务器切换后再检查 release SHA、文章页面、正确机构关联和图片哈希；任一检查失败都按现有流程回滚。
 
-三把令牌分别对应仓库的 Actions secrets `ARTICLE_UPLOAD_KEY_1_SHA256`、`ARTICLE_UPLOAD_KEY_2_SHA256` 和 `ARTICLE_UPLOAD_KEY_3_SHA256`。GitHub 与服务器使用令牌的 SHA-256 摘要校验请求。轮换时更新对应的摘要并运行 Deploy。撤销时删除对应份额的 secret 并运行 Deploy。
-
-文章保存在服务器 `/opt/cute/shared/articles/published.sqlite`。它独立于每次上传的源码发布目录，可按服务器的 SQLite 备份流程备份。
+旧 HTTPS 接口 `POST /api/articles` 已退役并返回 HTTP 410。历史 SQLite 文章在列表和详情页中继续以只读方式读取。

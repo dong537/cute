@@ -2,12 +2,18 @@
 set -euo pipefail # Fail on command errors, unset variables, and pipeline failures
 
 release_dir="${1:?release directory is required}"
+release_commit="${2:?release commit is required}"
+if [[ ! "$release_commit" =~ ^[0-9a-f]{40}$ ]]; then
+  echo "Release commit must be a full Git SHA." >&2
+  exit 1
+fi
 app_dir=/opt/cute
 service_unit=/etc/systemd/system/cute.service
 
 cd "$release_dir"
 npm ci
 npm run build
+printf '%s\n' "$release_commit" > .release-commit
 
 previous_release="$(readlink -f "$app_dir/current" 2>/dev/null || true)"
 chown -R cute:cute "$release_dir"
@@ -29,13 +35,14 @@ if ! systemctl restart cute || ! systemctl is-active --quiet cute; then
   echo "Cute did not start after switching releases." >&2
 else
   for attempt in {1..15}; do
-    status="$(curl --silent --max-time 3 --output /dev/null --write-out '%{http_code}' \
-      --request POST --header 'X-Forwarded-Proto: https' http://127.0.0.1:3000/api/articles || true)"
-    if [[ "$status" =~ ^(401|503)$ ]] \
+    if curl --fail --silent --max-time 3 http://127.0.0.1:3000/api/release >/dev/null \
         && curl --fail --silent --max-time 3 http://127.0.0.1:3000/submissions >/dev/null \
         && curl --fail --silent --max-time 3 http://127.0.0.1:3000/ >/dev/null; then
-      echo "Activated $release_dir"
-      exit 0
+      if node scripts/site/release-articles.mjs check-live "$release_commit" "$previous_release"; then
+        echo "Activated $release_dir"
+        exit 0
+      fi
+      break
     fi
     sleep 1
   done

@@ -202,6 +202,8 @@ small { font-size: 12px; }
 .article-content > section { margin-bottom: 30px; }
 .article-content h2 { font-size: 20px; margin-bottom: 14px; }
 .article-content p { margin-bottom: 14px; line-height: 2.05; overflow-wrap: anywhere; }
+.article-images { display: grid; gap: 20px; }
+.article-images img { height: auto; }
 .claim-list { margin: 0; }
 .claim-list > div { padding-block: 16px; border-bottom: 1px solid var(--line); }
 .claim-list dt { font-size: 12px; color: var(--muted); margin-bottom: 7px; }
@@ -251,6 +253,9 @@ small { font-size: 12px; }
 .news-list h2 a:hover { color: var(--accent); }
 .news-list h2 a svg { display: inline; vertical-align: middle; margin-left: 8px; color: var(--green); }
 .news-list > li > span { display: none; }
+.merchant-submissions h3 { margin-block: 4px 8px; }
+.merchant-submissions h3 a { color: var(--green); }
+.merchant-submissions h3 a:hover { color: var(--accent); }
 .error-page { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 65svh; padding-block: 70px; text-align: center; }
 .error-page > svg { color: var(--green); margin-bottom: 18px; }
 .error-page h1 { margin-block: 12px 14px; }

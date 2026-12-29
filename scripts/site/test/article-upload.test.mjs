@@ -1,107 +1,121 @@
-import test, { after } from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { DatabaseSync } from 'node:sqlite';
 import { POST } from '../../../src/app/api/articles/route.ts';
+import { GET } from '../../../src/app/api/release/route.ts';
 import { findPublishedArticle, listPublishedArticles } from '../../../src/lib/article-submissions.ts';
+import { loadCatalog } from '../article-content.mjs';
+import { changedArticles } from '../release-articles.mjs';
 
-const root = mkdtempSync(join(tmpdir(), 'cute-article-upload-'));
-process.env.ARTICLE_STORE_PATH = join(root, 'articles.sqlite');
-const keys = ['a'.repeat(48), 'b'.repeat(48), 'c'.repeat(48)];
-for (const [index, key] of keys.entries()) {
-  process.env[`ARTICLE_UPLOAD_KEY_${index + 1}_SHA256`] = createHash('sha256').update(key).digest('hex');
-}
-after(() => rmSync(root, { recursive: true, force: true }));
-
-const article = {
-  title: '宠物照护观察',
-  summary: '来自投稿人的资料摘要。',
-  author: '同事甲',
-  sections: [{ heading: '观察内容', paragraphs: ['普通文本段落。', '第二段内容。'] }],
-};
-
-function request(body, key = keys[0], headers = {}, options = {}) {
-  return new Request('http://localhost/api/articles', {
-    method: 'POST',
-    headers: {
-      ...(key ? { authorization: `Bearer ${key}` } : {}),
-      'content-type': 'application/json',
-      ...headers,
-    },
-    body: JSON.stringify(body),
-    ...options,
-  });
+async function tempRoot(t) {
+  const root = await mkdtemp(join(tmpdir(), 'cute-release-test-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  return root;
 }
 
-test('each of the three credentials can publish and the articles can be read anonymously', async () => {
-  const responses = await Promise.all(keys.map(key => POST(request(article, key))));
-  const seen = new Set();
-  for (const response of responses) {
-    assert.equal(response.status, 201);
-    const result = await response.json();
-    seen.add(result.id);
-    assert.equal(result.url, `/submissions/${result.id}`);
-    const stored = findPublishedArticle(result.id);
-    assert.equal(stored?.title, article.title);
-    assert.deepEqual(stored?.sections, article.sections);
-  }
-  assert.equal(seen.size, 3);
-  assert.equal(listPublishedArticles(1, 2).total, 3);
-  assert.equal(listPublishedArticles(2, 2).articles.length, 1);
-  assert.equal(findPublishedArticle('../invalid'), null);
-});
-
-test('rejects invalid credentials, payloads and transport', async () => {
-  assert.equal((await POST(request(article, null))).status, 401);
-  assert.equal((await POST(request(article, 'z'.repeat(48)))).status, 401);
-  assert.equal((await POST(request({ ...article, sections: [] }))).status, 400);
-  assert.equal((await POST(request({ ...article, html: '<script>bad</script>' }))).status, 400);
-  assert.equal((await POST(request(article, keys[0], { 'content-type': 'text/plain' }))).status, 415);
-
-  const previous = process.env.NODE_ENV;
-  process.env.NODE_ENV = 'production';
+test('the former write API is closed and historical SQLite articles still resolve', async t => {
+  const root = await tempRoot(t);
+  const path = join(root, 'articles.sqlite');
+  const id = 'f'.repeat(32);
+  const publishedAt = '2026-11-29T12:00:00.000Z';
+  const article = {
+    title: '历史投稿',
+    summary: '来自投稿人的资料摘要。',
+    author: '同事甲',
+    sections: [{ heading: '观察内容', paragraphs: ['普通文本段落。'] }]
+  };
+  const db = new DatabaseSync(path);
   try {
-    assert.equal((await POST(request(article))).status, 403);
-    assert.equal((await POST(request(article, null, { 'x-forwarded-proto': 'https' }))).status, 401);
+    db.exec('CREATE TABLE published_articles (id TEXT PRIMARY KEY, published_at TEXT NOT NULL, content TEXT NOT NULL, request_key TEXT UNIQUE) STRICT');
+    db.prepare('INSERT INTO published_articles (id, published_at, content) VALUES (?, ?, ?)')
+      .run(id, publishedAt, JSON.stringify(article));
   } finally {
-    if (previous === undefined) delete process.env.NODE_ENV;
-    else process.env.NODE_ENV = previous;
+    db.close();
+  }
+  const previousStore = process.env.ARTICLE_STORE_PATH;
+  process.env.ARTICLE_STORE_PATH = path;
+  try {
+    assert.equal(POST().status, 410);
+    const stored = await findPublishedArticle(id);
+    assert.deepEqual(stored, { ...article, id, publishedAt });
+    const page = await listPublishedArticles(1, 100);
+    assert.ok(page.articles.some(entry => entry.id === id));
+    assert.equal(await findPublishedArticle('../invalid'), null);
+  } finally {
+    if (previousStore === undefined) delete process.env.ARTICLE_STORE_PATH;
+    else process.env.ARTICLE_STORE_PATH = previousStore;
   }
 });
 
-test('enforces a byte limit even for streamed requests without Content-Length', async () => {
-  const utf8Chunk = new TextEncoder().encode('医'.repeat(18_000));
-  const body = new ReadableStream({
-    start(controller) {
-      controller.enqueue(utf8Chunk);
-      controller.enqueue(utf8Chunk);
-      controller.close();
-    },
+test('the public release marker fails closed and serves only a full commit SHA', async t => {
+  const root = await tempRoot(t);
+  const cwd = process.cwd();
+  process.chdir(root);
+  try {
+    assert.equal((await GET()).status, 503);
+    const marker = join(root, '.release-commit');
+    await writeFile(marker, 'short\n');
+    assert.equal((await GET()).status, 503);
+    const commit = '1'.repeat(40);
+    await writeFile(marker, commit + '\n');
+    const response = await GET();
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    assert.deepEqual(await response.json(), { commit });
+  } finally {
+    process.chdir(cwd);
+  }
+});
+
+test('server activation checks articles added or changed since the active release', async t => {
+  const root = await tempRoot(t);
+  const old = await tempRoot(t);
+  const merchantId = 'pet_' + '1'.repeat(24);
+  const articles = ['a', 'b', 'c'].map(value => ({ merchantId, id: value.repeat(32) }));
+  for (const [index, article] of articles.entries()) {
+    const path = join('data', 'articles', merchantId, article.id + '.json');
+    await mkdir(dirname(join(root, path)), { recursive: true });
+    await writeFile(join(root, path), 'current');
+    if (index < 2) {
+      await mkdir(dirname(join(old, path)), { recursive: true });
+      await writeFile(join(old, path), index === 0 ? 'current' : 'previous');
+    }
+  }
+  assert.deepEqual(await changedArticles(articles, root, old), articles.slice(1));
+  assert.deepEqual(await changedArticles(articles, root, ''), articles);
+});
+
+test('the local CLI returns catalog-backed candidates and refuses submission without GH_TOKEN', async t => {
+  const root = await tempRoot(t);
+  const merchant = (await loadCatalog(process.cwd()))[0];
+  const draft = {
+    merchant: { name: merchant.name, id: merchant.id, region: { province: merchant.province } },
+    title: '本地 CLI 集成测试',
+    summary: '只测试本地机构匹配。',
+    author: '测试',
+    sections: [{ heading: '测试内容', paragraphs: ['不会提交到远程仓库。'] }]
+  };
+  const draftPath = join(root, 'draft.json');
+  await writeFile(draftPath, JSON.stringify(draft));
+  const cli = join(process.cwd(), 'scripts', 'site', 'publish-article.mjs');
+  const match = spawnSync(process.execPath, [cli, 'match', '--draft', draftPath], { encoding: 'utf8' });
+  assert.equal(match.status, 0, match.stderr);
+  assert.equal(JSON.parse(match.stdout).merchant.id, merchant.id);
+
+  const env = { ...process.env };
+  delete env.GH_TOKEN;
+  const submit = spawnSync(process.execPath, [cli, 'submit', '--draft', draftPath, '--confirm', merchant.id], {
+    encoding: 'utf8',
+    env
   });
-  assert.equal((await POST(request(article, keys[0], { 'content-length': '100001' }))).status, 413);
-  assert.equal((await POST(request(null, keys[0], {}, { body, duplex: 'half' }))).status, 413);
-});
-
-test('retries reuse the published URL and a changed article needs a new request key', async () => {
-  const headers = { 'idempotency-key': 'article-1' };
-  const responses = await Promise.all([POST(request(article, keys[0], headers)), POST(request(article, keys[0], headers))]);
-  assert.deepEqual(responses.map(response => response.status).sort(), [200, 201]);
-  const [first, second] = await Promise.all(responses.map(response => response.json()));
-  assert.deepEqual(first, second);
-  assert.equal((await POST(request({ ...article, title: '新题目' }, keys[0], headers))).status, 409);
-  assert.equal((await POST(request(article, keys[1], headers))).status, 201);
-});
-
-test('limits each credential separately and supports revoking one credential', async () => {
-  for (let index = 0; index < 19; index++) {
-    assert.equal((await POST(request({ ...article, title: `限速测试${index}` }, keys[2]))).status, 201);
-  }
-  const limited = await POST(request(article, keys[2]));
-  assert.equal(limited.status, 429);
-  assert.ok(Number(limited.headers.get('retry-after')) > 0);
-  delete process.env.ARTICLE_UPLOAD_KEY_3_SHA256;
-  assert.equal((await POST(request(article, keys[2]))).status, 401);
-  assert.equal((await POST(request(article, keys[1]))).status, 201);
+  assert.equal(submit.status, 1);
+  assert.deepEqual(JSON.parse(submit.stderr), {
+    code: 'missing_token',
+    message: '请在当前进程环境中设置 GH_TOKEN。'
+  });
+  assert.equal(submit.stdout, '');
 });
