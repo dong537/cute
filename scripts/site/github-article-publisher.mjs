@@ -4,8 +4,8 @@ import { createArticleFiles, merchantDetailMatchesCatalog, parseCatalog } from '
 
 const githubOrigin = 'https://api.github.com';
 const repository = '/repos/dong537/cute';
-const branch = 'master';
-const masterRef = 'refs/heads/' + branch;
+const branch = 'main';
+const mainRef = 'refs/heads/' + branch;
 const git = repository + '/git';
 const liveOrigin = 'https://43.142.180.38';
 const localOrigin = 'http://127.0.0.1:3000';
@@ -65,7 +65,7 @@ function githubHttpError(response, method, capabilityCheck) {
     return new PublicationError('github_unavailable', 'GitHub API 暂不可用。', options);
   }
   if (status === 403 || (method === 'PATCH' && (status === 404 || status === 409 || status === 422))) {
-    return new PublicationError('github_policy', 'GitHub 拒绝本次操作，请检查仓库访问权限和 master 分支规则。', options);
+    return new PublicationError('github_policy', 'GitHub 拒绝本次操作，请检查仓库访问权限和 main 分支规则。', options);
   }
   return new PublicationError('github_rejected', 'GitHub API 拒绝本次操作。', options);
 }
@@ -130,9 +130,9 @@ function githubClient(token, fetchImpl) {
   };
 }
 
-async function masterHead(api) {
+async function mainHead(api) {
   const ref = await api(git + '/ref/heads/' + branch);
-  if (ref?.ref !== masterRef || ref.object?.type !== 'commit' || !isStringMatching(ref.object.sha, gitSha)) {
+  if (ref?.ref !== mainRef || ref.object?.type !== 'commit' || !isStringMatching(ref.object.sha, gitSha)) {
     throw invalidGitHubResponse();
   }
   return ref.object.sha;
@@ -145,7 +145,7 @@ function objectSha(bytes) {
 async function readBlob(api, tree, path) {
   const entry = tree.get(path);
   if (entry?.type !== 'blob' || entry.mode !== '100644' || !isStringMatching(entry.sha, gitSha)) {
-    throw new PublicationError('invalid_catalog', 'master 缺少完整的商家快照。');
+    throw new PublicationError('invalid_catalog', 'main 缺少完整的商家快照。');
   }
   const blob = await api(git + '/blobs/' + entry.sha);
   if (blob?.sha !== entry.sha || blob.encoding !== 'base64' || typeof blob.content !== 'string') {
@@ -168,10 +168,10 @@ async function verifyMerchantDetail(api, tree, merchant) {
       gunzipSync(bytes, { maxOutputLength: 32 * mib })
     ))[merchant.id];
   } catch {
-    throw new PublicationError('invalid_catalog', 'master 的商家详情分片无法读取或解压。');
+    throw new PublicationError('invalid_catalog', 'main 的商家详情分片无法读取或解压。');
   }
   if (!merchantDetailMatchesCatalog(detail, merchant)) {
-    throw new PublicationError('invalid_catalog', 'master 的商家目录与详情分片不一致。');
+    throw new PublicationError('invalid_catalog', 'main 的商家目录与详情分片不一致。');
   }
 }
 
@@ -186,7 +186,7 @@ async function writeBlob(api, bytes, capabilityCheck = false) {
 }
 
 function conflictingPath() {
-  return new PublicationError('path_conflict', 'master 已存在相同文章 ID、媒体目录或冲突的文件路径。');
+  return new PublicationError('path_conflict', 'main 已存在相同文章 ID、媒体目录或冲突的文件路径。');
 }
 
 function assertNewPaths(tree, article, files) {
@@ -223,7 +223,7 @@ function assertNewPaths(tree, article, files) {
 }
 
 function changedBranch() {
-  return new PublicationError('branch_changed', 'master 在准备期间已经更新，请重新运行发布命令。');
+  return new PublicationError('branch_changed', 'main 在准备期间已经更新，请重新运行发布命令。');
 }
 
 async function includesCommit(api, commit, head) {
@@ -237,14 +237,14 @@ async function reconcileUpdate(api, original, receipt, error) {
   if (!uncertain && error.code !== 'github_policy') throw error;
   let head;
   try {
-    head = await masterHead(api);
+    head = await mainHead(api);
     if (head === commit) return;
     if (uncertain && head !== original && await includesCommit(api, commit, head)) return;
   } catch {
     // A follow-up read cannot establish the result of the ref update.
   }
   if (uncertain) {
-    throw new PublicationError('ref_update_unknown', '无法确认 master 是否已更新，请用发布回执检查状态。', { receipt });
+    throw new PublicationError('ref_update_unknown', '无法确认 main 是否已更新，请用发布回执检查状态。', { receipt });
   }
   if (head && head !== original) throw changedBranch();
   throw error;
@@ -259,7 +259,7 @@ export async function publishArticle({ draft, confirmedMerchantId, baseDir, fetc
   if (repo.permissions?.push !== true) {
     throw new PublicationError('github_contents_write', '当前 GitHub 身份没有 dong537/cute 的 push 权限。');
   }
-  const original = await masterHead(api);
+  const original = await mainHead(api);
   const baseCommit = await api(git + '/commits/' + original);
   if (baseCommit?.sha !== original || !isStringMatching(baseCommit.tree?.sha, gitSha)) throw invalidGitHubResponse();
   const baseTree = baseCommit.tree.sha;
@@ -281,7 +281,7 @@ export async function publishArticle({ draft, confirmedMerchantId, baseDir, fetc
   try {
     catalog = parseCatalog(manifestBytes, catalogBytes);
   } catch {
-    throw new PublicationError('invalid_catalog', 'master 的商家目录和清单校验失败。');
+    throw new PublicationError('invalid_catalog', 'main 的商家目录和清单校验失败。');
   }
   let content;
   try {
@@ -291,7 +291,7 @@ export async function publishArticle({ draft, confirmedMerchantId, baseDir, fetc
     const reasons = [
       [/Merchant selector is ambiguous/, '存在多个符合条件的商家，请补充 ID 或地址。'],
       [/Merchant selector is not_found/, '商家目录中找不到匹配的记录，请检查名称、地区和 ID。'],
-      [/Confirmed merchant ID/, '确认的商家 ID 与当前 master 中匹配的商家不一致。'],
+      [/Confirmed merchant ID/, '确认的商家 ID 与当前 main 中匹配的商家不一致。'],
       [/ENOENT|ENOTDIR|EACCES|regular file|regular directory/, '草稿目录或图片文件无法安全读取。'],
       [/image|PNG|JPEG|WebP/i, '请检查配图格式、尺寸、重复内容、相对路径和替代文字。'],
       [/exceeds|must contain/, '请检查文章各字段的必填内容和长度限制。']
@@ -301,11 +301,11 @@ export async function publishArticle({ draft, confirmedMerchantId, baseDir, fetc
   }
   const { article, files } = content;
   const selectedMerchant = catalog.find(item => item.id === article.merchantId);
-  if (!selectedMerchant) throw new PublicationError('invalid_catalog', 'master 的商家目录不包含已确认的商家。');
+  if (!selectedMerchant) throw new PublicationError('invalid_catalog', 'main 的商家目录不包含已确认的商家。');
   await verifyMerchantDetail(api, tree, selectedMerchant);
   assertArticleIdentity(article);
   assertNewPaths(tree, article, files);
-  if (await masterHead(api) !== original) throw changedBranch();
+  if (await mainHead(api) !== original) throw changedBranch();
 
   // The blob already exists. This idempotent write checks the token's actual
   // Contents permission, which GitHub's accepted-permissions header doesn't expose.
@@ -323,10 +323,10 @@ export async function publishArticle({ draft, confirmedMerchantId, baseDir, fetc
   if (!isStringMatching(newCommit?.sha, gitSha)) throw invalidGitHubResponse();
   const commit = newCommit.sha;
   const receipt = { commit, login: user.login, article: { id: article.id, merchantId: article.merchantId, images: article.images } };
-  if (await masterHead(api) !== original) throw changedBranch();
+  if (await mainHead(api) !== original) throw changedBranch();
   try {
     const ref = await api(git + '/refs/heads/' + branch, { method: 'PATCH', body: { sha: commit, force: false } });
-    if (ref?.ref !== masterRef || ref.object?.type !== 'commit' || ref.object.sha !== commit) throw invalidGitHubResponse();
+    if (ref?.ref !== mainRef || ref.object?.type !== 'commit' || ref.object.sha !== commit) throw invalidGitHubResponse();
   } catch (error) {
     await reconcileUpdate(api, original, receipt, error);
   }

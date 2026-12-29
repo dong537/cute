@@ -66,6 +66,17 @@ test('a 403 response stops after one request', async () => {
   assert.equal(hits, 1);
 });
 
+test('a 503 response blocks the site after one request', async () => {
+  let hits = 0;
+  await withServer((req, res) => { hits++; res.writeHead(503); res.end('Unavailable'); }, async (origin) => {
+    await assert.rejects(
+      fetchWithPolicy(origin + '/busy', { origin, robotsText: 'User-agent: *\nAllow: /\n' }),
+      (error) => error.code === 'HTTP_BLOCKED' && error.status === 503,
+    );
+  });
+  assert.equal(hits, 1);
+});
+
 test('XML is accepted only when explicitly requested for a sitemap', async () => {
   await withServer((req, res) => {
     res.writeHead(200, { 'content-type': 'application/xml; charset=utf-8' });

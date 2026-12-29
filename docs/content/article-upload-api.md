@@ -1,10 +1,10 @@
 # GitHub 文章发布流程
 
-发布分支为 `master`。同事用本人的 GitHub fine-grained personal access token，通过仓库中的 CLI 将文章和图片提交到该分支。仓库校验和部署工作流通过、服务器切换成功并通过文章及资源健康检查后，文章会进入投稿文章列表及匹配的机构档案。
+发布分支为 `main`。同事用本人的 GitHub fine-grained personal access token，通过仓库中的 CLI 将文章和图片提交到该分支。仓库校验和部署工作流通过、服务器切换成功并通过文章及资源健康检查后，文章会进入投稿文章列表及匹配的机构档案。
 
 ## 凭证
 
-在 GitHub 创建只选择 `dong537/cute` 的 fine-grained token。只需仓库权限 `Contents: Read and write` 和 GitHub 必需的 `Metadata: Read`。不要授予 Actions、Administration 或 Issues 权限。仓库分支规则仍适用于 token 用户，若规则不允许直接更新 `master`，发布会失败并报告 GitHub 拒绝。
+在 GitHub 创建只选择 `dong537/cute` 的 fine-grained token。只需仓库权限 `Contents: Read and write` 和 GitHub 必需的 `Metadata: Read`。不要授予 Actions、Administration 或 Issues 权限。仓库分支规则仍适用于 token 用户，若规则不允许直接更新 `main`，发布会失败并报告 GitHub 拒绝。
 
 Token 只在使用者自己的终端进程环境中短暂存在。不要放在草稿、receipt、命令行参数、URL、配置文件、浏览器存储、共享机器配置或服务器中。PowerShell 示例如下。
 
@@ -73,6 +73,6 @@ node scripts/site/publish-article.mjs status --receipt .\article-receipt.json
 - 文章详情：`/submissions/<articleId>`
 - 机构档案：`/merchants/<merchantId>`
 
-文章和所有图片在一个 Git commit 中提交。文章 ID 由稳定机构 ID 与规范化标题确定。同机构下相同标题会发生路径冲突并停止提交。CI 在类型检查、测试之后验证每篇文章的 schema、机构目录和详情分片引用、图片哈希及文件完整性，然后构建。仅 `master` push 会部署。服务器切换后再检查 release SHA、文章页面、正确机构关联和图片哈希；任一检查失败都按现有流程回滚。
+文章和所有图片在一个 Git commit 中提交。文章 ID 由稳定机构 ID 与规范化标题确定。同机构下相同标题会发生路径冲突并停止提交。CI 在类型检查、测试之后验证每篇文章的 schema、机构目录和详情分片引用、图片哈希及文件完整性，然后构建。仅 `main` push 会部署。服务器切换后再检查 release SHA、文章页面、正确机构关联和图片哈希；任一检查失败都按现有流程回滚。
 
 旧 HTTPS 接口 `POST /api/articles` 已退役并返回 HTTP 410。历史 SQLite 文章在列表和详情页中继续以只读方式读取。

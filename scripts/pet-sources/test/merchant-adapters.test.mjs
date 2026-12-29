@@ -5,6 +5,7 @@ import { MERCHANT_SOURCES, classifyMerchantUrl, parseMerchantPage } from '../mer
 test('merchant seeds and URL classifications cover only verified public routes', () => {
   assert.deepEqual(MERCHANT_SOURCES, {
     bagong: 'https://www.bagong.cn/jiyang/beijing/',
+    uchongs: 'https://www.uchongs.com/shop/s0n1',
     achong: 'https://achong.net/sitemap.xml',
     mengchong: 'https://www.mengchong.cn/sitemap.xml',
     apwol: 'https://www.apwol.com/sitemap_index.xml',
@@ -12,6 +13,12 @@ test('merchant seeds and URL classifications cover only verified public routes',
   assert.equal(classifyMerchantUrl('bagong', 'https://www.bagong.cn/jiyang/beijing/?p=46'), 'list');
   assert.equal(classifyMerchantUrl('bagong', 'https://www.bagong.cn/s45/service?t=jiyang'), 'detail');
   assert.equal(classifyMerchantUrl('bagong', 'https://www.bagong.cn/s3839/'), 'detail');
+  assert.equal(classifyMerchantUrl('bagong', 'https://www.bagong.cn/sj/beijing/?p=2'), 'list');
+  assert.equal(classifyMerchantUrl('bagong', 'https://www.bagong.cn/s224683'), 'detail');
+  assert.equal(classifyMerchantUrl('uchongs', 'https://www.uchongs.com/shop/s0n1p2'), 'list');
+  assert.equal(classifyMerchantUrl('uchongs', 'https://www.uchongs.com/shop/s0n3'), 'list');
+  assert.equal(classifyMerchantUrl('uchongs', 'https://www.uchongs.com/shop/d20593'), 'detail');
+  assert.equal(classifyMerchantUrl('uchongs', 'https://www.uchongs.com/shop/s310000n3'), null);
   assert.equal(classifyMerchantUrl('bagong', 'https://www.bagong.cn/jiyang/beijing/?type=personal'), null);
   assert.equal(classifyMerchantUrl('achong', 'https://achong.net/hospital/chengdu/page/154'), 'list');
   assert.equal(classifyMerchantUrl('achong', 'https://achong.net/hospital/900350'), 'detail');
@@ -24,6 +31,63 @@ test('merchant seeds and URL classifications cover only verified public routes',
   assert.equal(classifyMerchantUrl('apwol', 'https://www.apwol.com/provider/list/?page=17'), 'list');
   assert.equal(classifyMerchantUrl('apwol', 'https://www.apwol.com/city/zibo/provider/detail/192'), 'detail');
   assert.equal(classifyMerchantUrl('apwol', 'https://www.apwol.com/api/providers'), null);
+});
+
+test('bagong city shop list discovers businesses, services and pagination', () => {
+  const html = '<ul class="media-list"><li class="media" data-link="/s224683">'
+    + '<h4 class="media-heading"><a class="shop_name" href="/s224683">Sample Pet Shop</a></h4>'
+    + '<div class="desc-cell"><i class="fa fa-clock-o"></i>10:00 - 20:00</div>'
+    + '<div class="desc-cell"><i class="fa fa-map-marker"></i>Beijing Road 1</div>'
+    + '<div class="shop-tags"><span>寄养</span><span>美容</span></div></li></ul>'
+    + '<a href="/sj/beijing">same page without trailing slash</a>'
+    + '<a href="/sj/beijing/?p=1">first page again</a>'
+    + '<a href="/sj/beijing/?p=2">2</a>';
+  const result = parseMerchantPage('bagong', html, 'https://www.bagong.cn/sj/beijing/');
+  assert.equal(result.records.length, 1);
+  assert.equal(result.records[0].merchant_url, 'https://www.bagong.cn/s224683/');
+  assert.equal(result.records[0].provider_type, 'business');
+  assert.equal(result.records[0].address, 'Beijing Road 1');
+  assert.equal(result.records[0].hours, '10:00 - 20:00');
+  assert.deepEqual(result.records[0].public_fields.service_tags, ['寄养', '美容']);
+  assert.deepEqual(result.listUrls, ['https://www.bagong.cn/sj/beijing/?p=2']);
+  assert.deepEqual(result.detailUrls, ['https://www.bagong.cn/s224683/']);
+});
+
+test('uchongs public list discovers shop details without province duplicate lists', () => {
+  const html = '<div class="slbd"><div class="svbd"><a href="/shop/d20593">'
+    + '<dl><dd><b>Sample Hospital</b><u>宠物医院 评分：4.8 / 5</u>'
+    + '<i>上海市 普陀区</i><p>铜川路516号</p></dd></dl></a></div></div>'
+    + '<a href="/shop/s0n3p2">2</a><a href="/shop/s310000n3">上海</a>';
+  const result = parseMerchantPage('uchongs', html, 'https://www.uchongs.com/shop/s0n3');
+  assert.equal(result.records.length, 1);
+  assert.equal(result.records[0].address, '铜川路516号');
+  assert.equal(result.records[0].rating_text, '4.8 / 5');
+  assert.deepEqual(result.detailUrls, ['https://www.uchongs.com/shop/d20593']);
+  assert.deepEqual(result.listUrls, ['https://www.uchongs.com/shop/s0n3p2']);
+});
+
+test('uchongs detail keeps visible facts but not coded phone or reviews', () => {
+  const html = '<div class="pdtsr"><ul class="mphd mphd1">'
+    + '<li><h1>Sample Hospital</h1><u class="dpjj">医院</u></li>'
+    + '<li><i>地 区：</i>上海市 普陀区</li><li><i>地 址：</i>铜川路516号</li>'
+    + '<li><i>营 业：</i>周一至周日</li>'
+    + '<li><i>电 话：</i><script>teledh("coded")</script></li>'
+    + '</ul></div><div class="review">Private reviewer text</div>';
+  const result = parseMerchantPage('uchongs', html, 'https://www.uchongs.com/shop/d20593');
+  assert.equal(result.records[0].address, '铜川路516号');
+  assert.equal(result.records[0].hours, '周一至周日');
+  assert.equal(result.records[0].phone, null);
+  assert.equal(JSON.stringify(result.records[0]).includes('Private reviewer text'), false);
+});
+
+test('empty public shop lists fail visibly instead of closing a crawl branch', () => {
+  const maintenance = '<html><title>Service maintenance</title><body>Try again later</body></html>';
+  for (const [site, url] of [
+    ['bagong', 'https://www.bagong.cn/sj/beijing/?p=2'],
+    ['uchongs', 'https://www.uchongs.com/shop/s0n3p2'],
+  ]) {
+    assert.throws(() => parseMerchantPage(site, maintenance, url), (error) => error.code === 'PARSE_EMPTY');
+  }
 });
 
 test('provider sitemap index follows only its provider child', () => {

@@ -2,6 +2,7 @@ import { load } from 'cheerio';
 
 export const MERCHANT_SOURCES = Object.freeze({
   bagong: 'https://www.bagong.cn/jiyang/beijing/',
+  uchongs: 'https://www.uchongs.com/shop/s0n1',
   achong: 'https://achong.net/sitemap.xml',
   mengchong: 'https://www.mengchong.cn/sitemap.xml',
   apwol: 'https://www.apwol.com/sitemap_index.xml',
@@ -27,7 +28,7 @@ function mediaUrls($, selector, pageUrl) {
 
 function bagongShopUrl(rawUrl, pageUrl) {
   const url = new URL(rawUrl, pageUrl);
-  const id = /^\/s(\d+)\//.exec(url.pathname)?.[1];
+  const id = /^\/s(\d+)(?:\/|$)/.exec(url.pathname)?.[1];
   return id ? new URL('/s' + id + '/', url).href : null;
 }
 
@@ -39,9 +40,16 @@ export function classifyMerchantUrl(site, rawUrl) {
   const query = url.search;
 
   if (site === 'bagong') {
-    if (/^\/s\d+\/$/.test(path) && !query) return 'detail';
+    if (/^\/s\d+\/?$/.test(path) && !query) return 'detail';
     if (/^\/s\d+\/service\/?$/.test(path) && query === '?t=jiyang') return 'detail';
     if (/^\/jiyang(?:\/[a-z]+)?\/?$/.test(path) && (!query || /^\?p=[1-9]\d*$/.test(query))) return 'list';
+    if (/^\/sj(?:\/[a-z]+)?\/?$/.test(path) && (!query || /^\?p=[1-9]\d*$/.test(query))) return 'list';
+    return null;
+  }
+  if (site === 'uchongs') {
+    if (query) return null;
+    if (/^\/shop\/d\d+$/.test(path)) return 'detail';
+    if (/^\/shop\/s0n[13](?:p[1-9]\d*)?$/.test(path)) return 'list';
     return null;
   }
   if (site === 'achong') {
@@ -71,6 +79,9 @@ function publicUrl(site, raw, pageUrl, expected) {
   try { url = new URL(raw, pageUrl); } catch { return null; }
   if (url.origin !== new URL(pageUrl).origin) return null;
   url.hash = '';
+  if (site === 'bagong' && /^\/sj(?:\/[a-z]+)?$/.test(url.pathname)) url.pathname += '/';
+  if (site === 'bagong' && /^\/sj(?:\/[a-z]+)?\/$/.test(url.pathname) && url.search === '?p=1') url.search = '';
+  if (site === 'bagong' && /^\/s\d+$/.test(url.pathname) && !url.search) url.pathname += '/';
   if (expected && classifyMerchantUrl(site, url.href) !== expected) return null;
   return url.href;
 }
@@ -227,7 +238,29 @@ export function parseMerchantPage(site, html, pageUrl) {
   const data = structuredData($, page.href, warnings);
   if (kind === 'list') {
     if (site === 'bagong') {
-      $('ul.media-list a.clearfix[href]').each((_, node) => {
+      if (page.pathname.startsWith('/sj')) {
+        $('ul.media-list li.media').each((_, node) => {
+          const card = $(node);
+          const merchantUrl = publicUrl(site,
+            card.find('a.shop_name[href]').first().attr('href') ?? card.attr('data-link'), page.href, 'detail');
+          const name = clean(card.find('a.shop_name').first().text()) ?? clean(card.attr('data-title'));
+          if (!merchantUrl || !name) return;
+          addUrl(merchantUrl);
+          const hoursLine = card.find('.desc-cell').filter((_, el) =>
+            $(el).find('.fa-clock-o').length > 0).first().text();
+          const addressLine = card.find('.desc-cell').filter((_, el) =>
+            $(el).find('.fa-map-marker').length > 0).first().text();
+          records.push(record(site, page.href, bagongShopUrl(merchantUrl, page.href), name, {
+            provider_type: 'business',
+            ...detailAddress(addressLine),
+            hours: clean(hoursLine.match(/\d{1,2}:\d{2}\s*[-–—至]\s*\d{1,2}:\d{2}/)?.[0]),
+            public_fields: {
+              service_tags: unique(card.find('.shop-tags span').map((_, el) => clean($(el).text())).get()),
+              map_coordinates_raw: clean(card.attr('data-loc')),
+            },
+          }));
+        });
+      } else $('ul.media-list a.clearfix[href]').each((_, node) => {
         const card = $(node);
         const merchantUrl = publicUrl(site, card.attr('href'), page.href, 'detail');
         const name = clean(card.find('h4.media-heading').first().text());
@@ -241,6 +274,24 @@ export function parseMerchantPage(site, html, pageUrl) {
           ...address, price_text: price ? price + (unit ?? '') : null,
           provider_type: personal ? 'personal_or_unverified' : null,
           public_fields: { pet_types: unique(card.find('.jiyang-type .label').map((_, el) => clean($(el).text())).get()) },
+        }));
+      });
+    } else if (site === 'uchongs') {
+      $('.slbd .svbd > a[href]').each((_, node) => {
+        const card = $(node);
+        const merchantUrl = publicUrl(site, card.attr('href'), page.href, 'detail');
+        const name = clean(card.find('dd b').first().text());
+        if (!merchantUrl || !name) return;
+        addUrl(merchantUrl);
+        const categoryLine = clean(card.find('dd u').first().text());
+        const rating = categoryLine?.match(/评分[：:]\s*(\d+(?:\.\d+)?\s*\/\s*\d+)/)?.[1] ?? null;
+        records.push(record(site, page.href, merchantUrl, name, {
+          address: clean(card.find('dd p').first().text()),
+          rating_text: rating,
+          public_fields: {
+            region: clean(card.find('dd i').first().text()),
+            category_text: categoryLine?.split(/评分[：:]/)[0].trim() || null,
+          },
         }));
       });
     } else if (site === 'achong') {
@@ -331,6 +382,21 @@ export function parseMerchantPage(site, html, pageUrl) {
           ? mediaUrls($, '.shopdetail-page #mobile-banner .swiper-slide img', page.href) : [],
       },
     }));
+  } else if (site === 'uchongs') {
+    const name = textAt($, '.pdtsr h1');
+    if (name) {
+      const detailFacts = mengchongDetailFacts($, false);
+      records.push(record(site, page.href, page.href, name, {
+        address: labelled($, '地\\s*址'),
+        hours: labelled($, '营\\s*业'),
+        public_fields: {
+          region: labelled($, '地\\s*区'),
+          category_text: textAt($, '.pdtsr .dpjj'),
+          detail_facts: detailFacts.filter((fact) => !/^电\s*话/.test(fact.label)),
+          image_urls: mediaUrls($, '.pdtsl .pbimg img', page.href),
+        },
+      }));
+    }
   } else if (site === 'mengchong') {
     const name = textAt($, '.pdtsr h1');
     const phoneLabel = labelled($, '电\\s*话');
@@ -405,6 +471,12 @@ export function parseMerchantPage(site, html, pageUrl) {
         public_fields: fields,
       }));
     }
+  }
+  if (kind === 'list' && (site === 'uchongs' || (site === 'bagong' && page.pathname.startsWith('/sj')))
+    && records.length === 0) {
+    const error = new Error('No merchant cards found in public list at ' + page.href);
+    error.code = 'PARSE_EMPTY';
+    throw error;
   }
   if (kind === 'detail' && (records.length === 0 || records.every((row) =>
     /^(?:页面暂不可用|页面不存在|访问受限|验证码|403 Forbidden|404 Not Found)$/i.test(row.name)))) {

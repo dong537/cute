@@ -1,6 +1,6 @@
 # 宠物信源目录
 
-面向养宠人与编辑的公开商家资料检索网站。支持名称、地区、类型组合检索，20 条分页，商家档案、逐商家资料文章、事实对应来源和整理方法。使用 Next.js App Router、React、TypeScript、Tailwind CSS；正文和检索结果在服务端渲染。
+面向养宠人与编辑的公开宠物医院和服务信源目录。支持名称、地区、类型组合检索，20 条分页，医院档案、医生与排班信息、逐机构资料文章、事实对应来源和整理方法。使用 Next.js App Router、React、TypeScript、Tailwind CSS；正文和检索结果在服务端渲染。
 
 ## 本地运行
 
@@ -14,7 +14,7 @@ npm run build
 npm run start -- --port 3000
 ```
 
-打开终端输出的本地地址。开发时用 `npm run dev`。运行目录必须是本项目根目录。生产部署需要兼容 Node.js 的 Next.js 运行时，并包含 `data/published/`。
+打开终端输出的本地地址。开发时用 `npm run dev`。运行目录必须是本项目根目录。生产部署需要兼容 Node.js 的 Next.js 运行时，并包含 `data/published/` 与 `data/hospital-index.json.gz`。
 
 ## 数据与文章
 
@@ -41,9 +41,11 @@ node scripts/site/verify-data.mjs --root data/published-next --input data/pet-so
 | `/` | GET 检索；参数 q、province、type、page |
 | `/regions` | 地区索引 |
 | `/merchants/{id}` | 商家档案及来源 |
+| `/merchants/{id}/doctors/{doctorId}` | 医生公开资料 |
 | `/articles/{id}` | 对应商家的资料文章 |
 | `/submissions` | 投稿文章列表 |
 | `/submissions/{id}` | 投稿正文、配图和关联商家 |
+| `/medical-sources` | 宠物医疗信源目录 |
 | `/methodology` | 数据范围、清洗方法和核对方法 |
 
 本地爬虫位于 `scripts/pet-sources/`，与网站运行路径独立；网站不在请求过程中发起远程采集。
@@ -58,7 +60,7 @@ node scripts/site/verify-data.mjs --root data/published-next --input data/pet-so
 
 ## 生产部署与持续交付
 
-项目包含 Ubuntu 部署脚本和 GitHub Actions 工作流。首次部署在服务器上以 root 运行 `deploy/bootstrap-ubuntu.sh`。当前生产工作流依赖服务器已有的 Caddy HTTPS 入口。GitHub Actions 只需配置 `DEPLOY_SSH_KEY`，内容使用 `xy.pem` 私钥；服务器目标固定为 `ubuntu@43.142.180.38`。推送 `master` 通过类型检查、测试、`npm run articles:verify` 和构建后，工作流上传源码快照。服务器构建、切换 `cute.service`，并验证本机 3000 端口的 release SHA 及新增或变更文章。
+项目包含 Ubuntu 部署脚本和 GitHub Actions 工作流。首次部署在服务器上以 root 运行 `deploy/bootstrap-ubuntu.sh`。当前生产工作流依赖服务器已有的 Caddy HTTPS 入口。GitHub Actions 只需配置 `DEPLOY_SSH_KEY`，值为部署用 SSH 私钥；服务器目标固定为 `ubuntu@43.142.180.38`。推送 `main` 后，工作流运行类型检查、测试、`npm run articles:verify` 和构建，再上传源码快照。服务器构建并切换 `cute.service`，随后验证本机 3000 端口的 release SHA、文章页面和机构关联。
 
 工作流不会把私钥写入仓库。服务器的 SSH 用户必须具备无密码 `sudo` 权限，且部署公钥已写入该用户的 `~/.ssh/authorized_keys`。
 

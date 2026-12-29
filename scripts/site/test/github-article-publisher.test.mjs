@@ -104,9 +104,9 @@ function fakeGitHub(options = {}) {
     const path = parsed.pathname;
     if (path === '/user') return response({ login: 'ArticlePublisher7' });
     if (path === repoPath) return response({ full_name: 'dong537/cute', permissions: { push: options.push !== false } });
-    if (path === gitPath + '/ref/heads/master') {
+    if (path === gitPath + '/ref/heads/main') {
       if (options.refMissing) return response({ message: 'opaque' }, 404);
-      return response({ ref: 'refs/heads/master', object: { type: 'commit', sha: head } });
+      return response({ ref: 'refs/heads/main', object: { type: 'commit', sha: head } });
     }
     if (path === gitPath + '/commits/' + originalCommit) {
       return response({ sha: originalCommit, tree: { sha: baseTree } });
@@ -149,11 +149,11 @@ function fakeGitHub(options = {}) {
     }
     if (path === gitPath + '/trees' && method === 'POST') return response({ sha: 'e'.repeat(40) });
     if (path === gitPath + '/commits' && method === 'POST') return response({ sha: publishedCommit });
-    if (path === gitPath + '/refs/heads/master' && method === 'PATCH') {
+    if (path === gitPath + '/refs/heads/main' && method === 'PATCH') {
       assert.equal(JSON.parse(init.body).force, false);
       if (options.ambiguousPatch) {
         if (options.ambiguousUnresolved) {
-          options.networkFailure = requestPath => requestPath === gitPath + '/ref/heads/master';
+          options.networkFailure = requestPath => requestPath === gitPath + '/ref/heads/main';
         } else {
           head = publishedCommit;
         }
@@ -165,7 +165,7 @@ function fakeGitHub(options = {}) {
       }
       if (options.patchReject) return response({ message: 'private detail' }, 403);
       head = publishedCommit;
-      return response({ ref: 'refs/heads/master', object: { type: 'commit', sha: head } });
+      return response({ ref: 'refs/heads/main', object: { type: 'commit', sha: head } });
     }
     if (path === repoPath + '/compare/' + publishedCommit + '...' + head) {
       return response({ status: 'ahead', merge_base_commit: { sha: publishedCommit } });
@@ -203,7 +203,7 @@ test('publishes one deterministic article with a non-force single-ref update', a
   const methods = fake.calls.map(call => call.method);
   assert.deepEqual(methods.filter(method => method === 'PATCH'), ['PATCH']);
   assert.equal(methods.filter(method => method === 'POST').length, 4);
-  assert.equal(fake.calls.at(-1).url, apiOrigin + gitPath + '/refs/heads/master');
+  assert.equal(fake.calls.at(-1).url, apiOrigin + gitPath + '/refs/heads/main');
   for (const call of fake.calls) {
     assert.equal(new URL(call.url).origin, apiOrigin);
     assert.equal(call.headers.Authorization, 'Bearer ' + opaqueToken);
@@ -271,7 +271,7 @@ test('adds validated article image bytes to the same atomic tree and receipt', a
   assert.equal(fake.calls.filter(call => call.method === 'POST').length, 5);
 });
 
-test('uses only the complete current master catalog, merchant detail and collision-free paths before writes', async () => {
+test('uses only the complete current main catalog, merchant detail and collision-free paths before writes', async () => {
   const truncated = fakeGitHub({ truncated: true });
   await withToken(opaqueToken, () => assert.rejects(publish(truncated.fetchImpl), error => error.code === 'tree_truncated'));
   assert.equal(truncated.calls.some(call => call.method === 'POST' || call.method === 'PATCH'), false);
@@ -448,7 +448,7 @@ test('returns pending, failed and success only after matching workflow and deplo
     fetchImpl: publicationStatusFetch({
       article: receipt.article,
       deployedCommit: publishedCommit,
-      runs: [{ id: 21, head_sha: publishedCommit, head_branch: 'master', status: 'completed', conclusion: 'failure' }],
+      runs: [{ id: 21, head_sha: publishedCommit, head_branch: 'main', status: 'completed', conclusion: 'failure' }],
       failedJobs: 'Run tests'
     })
   });
@@ -460,7 +460,7 @@ test('returns pending, failed and success only after matching workflow and deplo
     fetchImpl: publicationStatusFetch({
       article: receipt.article,
       deployedCommit: publishedCommit,
-      runs: [{ id: 22, head_sha: publishedCommit, head_branch: 'master', status: 'completed', conclusion: 'success' }]
+      runs: [{ id: 22, head_sha: publishedCommit, head_branch: 'main', status: 'completed', conclusion: 'success' }]
     })
   });
   assert.equal(deployed.status, 'deployed');
@@ -473,8 +473,8 @@ test('accepts a verified downstream release after concurrency cancellation only 
       article: receipt.article,
       deployedCommit: downstreamCommit,
       runs: [
-        { id: 31, head_sha: publishedCommit, head_branch: 'master', status: 'completed', conclusion: 'cancelled' },
-        { id: 32, head_sha: downstreamCommit, head_branch: 'master', status: 'completed', conclusion: 'success' }
+        { id: 31, head_sha: publishedCommit, head_branch: 'main', status: 'completed', conclusion: 'cancelled' },
+        { id: 32, head_sha: downstreamCommit, head_branch: 'main', status: 'completed', conclusion: 'success' }
       ]
     })
   });
@@ -487,7 +487,7 @@ test('accepts a verified downstream release after concurrency cancellation only 
     fetchImpl: publicationStatusFetch({
       article: receipt.article,
       deployedCommit: downstreamCommit,
-      runs: [{ id: 33, head_sha: downstreamCommit, head_branch: 'master', status: 'in_progress', conclusion: null }]
+      runs: [{ id: 33, head_sha: downstreamCommit, head_branch: 'main', status: 'in_progress', conclusion: null }]
     })
   });
   assert.equal(pending.status, 'workflow_pending');
@@ -498,7 +498,7 @@ test('accepts a verified downstream release after concurrency cancellation only 
       article: receipt.article,
       deployedCommit: downstreamCommit,
       compare: false,
-      runs: [{ id: 34, head_sha: publishedCommit, head_branch: 'master', status: 'completed', conclusion: 'success' }]
+      runs: [{ id: 34, head_sha: publishedCommit, head_branch: 'main', status: 'completed', conclusion: 'success' }]
     })
   });
   assert.equal(unrelated.status, 'deployment_unverified');
@@ -517,7 +517,7 @@ test('surfaces unauthenticated API failure safely and preserves unavailable rele
     fetchImpl: async url => {
       const parsed = new URL(url);
       if (parsed.origin === apiOrigin && parsed.pathname === repoPath + '/actions/workflows/deploy.yml/runs') {
-        return response({ workflow_runs: [{ id: 42, head_sha: publishedCommit, head_branch: 'master', status: 'completed', conclusion: 'success' }] });
+        return response({ workflow_runs: [{ id: 42, head_sha: publishedCommit, head_branch: 'main', status: 'completed', conclusion: 'success' }] });
       }
       return response('not ready', 503, 'text/plain');
     }

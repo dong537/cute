@@ -17,6 +17,23 @@ async function withServer(handler, run) {
 
 function tempOut() { return mkdtempSync(join(tmpdir(), 'pet-merchant-full-')); }
 
+test('Bagong trailing-slash variants share one resumed detail task', () => {
+  const out = tempOut();
+  try {
+    const base = 'https://www.bagong.cn/s45';
+    writeFileSync(join(out, 'queue.jsonl'), [
+      { site: 'bagong', url: base, kind: 'detail' },
+      { site: 'bagong', url: base + '/', kind: 'detail' },
+    ].map((row) => JSON.stringify(row)).join('\n') + '\n');
+    writeFileSync(join(out, 'pages.jsonl'), JSON.stringify({
+      site: 'bagong', url: base + '/', kind: 'detail', status: 'done',
+    }) + '\n');
+    const status = inspectRun({ out }).bySite.bagong.details;
+    assert.equal(status.done, 1);
+    assert.equal(status.pending, 0);
+  } finally { rmSync(out, { recursive: true, force: true }); }
+});
+
 test('sitemap discoveries resume without refetching finished merchants', async () => {
   const out = tempOut();
   const hits = new Map();

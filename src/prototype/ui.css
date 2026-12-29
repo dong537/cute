@@ -1,0 +1,982 @@
+:root {
+  --ink: #132b49;
+  --text: #425974;
+  --muted: #71849b;
+  --line: #e4ebf4;
+  --blue: #246cf1;
+  --bg: #f5f8fc;
+  --soft: #f0f6ff;
+}
+body {
+  background: var(--bg);
+}
+.proto {
+  min-height: 100vh;
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei',
+    sans-serif;
+}
+.frame {
+  width: min(1180px, 91%);
+  margin: auto;
+}
+.proto
+  :is(
+    button,
+    .flexrow,
+    .nav,
+    nav,
+    .head,
+    .tags,
+    .footline,
+    .meta,
+    .searchbox,
+    .hotwords,
+    .searchtabs,
+    .city,
+    .fee,
+    .bill,
+    .pick,
+    .brandname,
+    .hero-content,
+    footer
+  ) {
+  display: flex;
+  align-items: center;
+}
+.proto button {
+  gap: 6px;
+  justify-content: center;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.proto button:hover,
+.proto .active,
+.proto .link {
+  color: var(--blue);
+}
+.proto header {
+  background: white;
+  box-shadow: 0 1px 0 var(--line);
+}
+.nav {
+  height: 74px;
+  gap: 24px;
+}
+.proto .brandname {
+  font-size: 23px;
+  gap: 9px;
+  color: var(--ink);
+  font-weight: 800;
+  letter-spacing: 0.4px;
+}
+.city {
+  gap: 4px;
+}
+.city svg {
+  color: var(--blue);
+}
+.pick {
+  position: relative;
+}
+.pick select {
+  appearance: none;
+  cursor: pointer;
+  padding-right: 21px;
+  max-width: 100%;
+  color: var(--ink);
+}
+.pick svg {
+  position: absolute;
+  right: 0;
+  pointer-events: none;
+  color: #68809e;
+}
+.proto nav {
+  height: 100%;
+  gap: 32px;
+  margin-left: 22px;
+}
+.proto nav button {
+  height: 100%;
+  position: relative;
+  font-size: 15px;
+  color: #384c66;
+}
+.proto nav .current {
+  font-weight: 650;
+  color: var(--blue);
+}
+.proto nav .current:after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  height: 3px;
+  background: var(--blue);
+  width: 30px;
+  border-radius: 3px;
+}
+.comparelink,
+.fav {
+  margin-left: auto;
+}
+.comparelink b {
+  color: white;
+  background: var(--blue);
+  border-radius: 50%;
+  width: 19px;
+  font-size: 12px;
+}
+.my {
+  color: var(--blue);
+  background: #edf4ff;
+  padding: 8px 14px;
+  border-radius: 24px;
+}
+.proto main {
+  position: relative;
+}
+.demo-tag {
+  position: absolute;
+  right: 12px;
+  top: 6px;
+  font-size: 11px;
+  color: #697f9d;
+  z-index: 1;
+}
+.banner {
+  background: linear-gradient(110deg, #eff6ff, #e2f0ff 52%, #cee6ff);
+  overflow: hidden;
+}
+.hero-content {
+  position: relative;
+  min-height: 350px;
+  padding-bottom: 24px;
+}
+.hero-content > img {
+  position: absolute;
+  bottom: 32px;
+  right: -1.8%;
+  width: 48%;
+  pointer-events: none;
+}
+.hero-text {
+  width: 53%;
+  position: relative;
+}
+.hero-text h1 {
+  font-size: clamp(30px, 3vw, 42px);
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+.hero-text em {
+  font-style: normal;
+  color: var(--blue);
+}
+.hero-text > p {
+  margin: 5px 0 21px;
+  color: #536c8b;
+  font-size: 16px;
+  letter-spacing: 0.5px;
+}
+.searchtabs {
+  gap: 26px;
+  padding: 0 4px;
+  margin-bottom: 11px;
+}
+.proto .searchtabs button {
+  font-size: 16px;
+  font-weight: 600;
+  position: relative;
+  padding-bottom: 6px;
+}
+.searchtabs .active:after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  height: 3px;
+  border-radius: 2px;
+  width: 25px;
+  background: var(--blue);
+}
+.searchbox {
+  background: white;
+  border-radius: 13px;
+  padding: 6px 6px 6px 18px;
+  gap: 12px;
+  color: #859bb6;
+  box-shadow: 0 6px 22px #2f66ab14;
+  border: 1px solid #e1eaf9;
+}
+.searchbox:focus-within {
+  border-color: #82b0ff;
+}
+.searchbox input {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  color: var(--ink);
+  outline: none;
+}
+.proto .primary,
+.proto .float {
+  padding: 11px 22px;
+  background: var(--blue);
+  color: white;
+  border-radius: 9px;
+  align-self: flex-start;
+}
+.proto .primary:hover,
+.proto .float:hover {
+  color: white;
+  background: #155adb;
+}
+.proto .searchbox button {
+  font-size: 16px;
+  font-weight: 600;
+  padding: 11px 35px;
+}
+.hotwords {
+  margin-top: 14px;
+  gap: 18px;
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+.hotwords span {
+  color: var(--muted);
+}
+.panel,
+.hcard {
+  background: white;
+  border: 1px solid var(--line);
+  padding: 24px;
+  border-radius: 16px;
+  min-width: 0;
+}
+.home {
+  position: relative;
+  margin-top: -24px;
+}
+.quick {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  padding: 25px 0;
+  margin-bottom: 32px;
+  box-shadow: 0 5px 19px #314f8208;
+}
+.proto .quick button {
+  gap: 14px;
+  text-align: left;
+  border-right: 1px solid var(--line);
+}
+.proto .quick button:last-child {
+  border: 0;
+}
+.quick button:hover .tile {
+  transform: translateY(-3px);
+}
+.quick b {
+  font-size: 17px;
+  color: var(--ink);
+  font-weight: 650;
+}
+.proto small {
+  font-size: 13px;
+  color: var(--muted);
+  display: block;
+  font-weight: 400;
+}
+.tile,
+.clinic-logo,
+.avatar {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  transition: 0.2s;
+  flex: none;
+}
+.tile svg {
+  width: 27px;
+  height: 27px;
+  stroke-width: 2.1;
+}
+.tone0 {
+  background: #e9f2ff;
+  color: #347ef5;
+}
+.tone1 {
+  background: #ddf8f4;
+  color: #0ba98f;
+}
+.tone2 {
+  background: #fff1dd;
+  color: #ee9122;
+}
+.tone3 {
+  background: #f1ecff;
+  color: #8c68ed;
+}
+.tone4 {
+  background: #ffebeb;
+  color: #f15c63;
+}
+.tone5 {
+  background: #dff4fc;
+  color: #2196ce;
+}
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr);
+  gap: 26px;
+  align-items: start;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.proto .head {
+  justify-content: space-between;
+  gap: 10px;
+}
+.head button,
+.proto .source,
+.proto .back {
+  color: var(--muted);
+  font-size: 13px;
+}
+.proto h2 {
+  font-size: 21px;
+  font-weight: 700;
+}
+.home .columns > section > .head {
+  margin-bottom: 16px;
+}
+.home aside .head {
+  margin-bottom: 8px;
+}
+.home aside h2 {
+  font-size: 18px;
+}
+.home aside .panel {
+  padding: 20px 24px;
+}
+.proto .price-row {
+  width: 100%;
+  padding: 13px 0;
+  border-bottom: 1px solid #eef2f7;
+  justify-content: space-between;
+}
+.price-row b {
+  margin-left: auto;
+  color: #ee7d36;
+  font-size: 15px;
+}
+.price-row svg {
+  color: #9aaac0;
+}
+.price-row:last-of-type {
+  border: 0;
+}
+.home aside small {
+  margin-top: 6px;
+  font-size: 12px;
+}
+.hcard {
+  display: flex;
+  gap: 18px;
+  align-items: flex-start;
+  padding: 21px 23px;
+}
+.hcard:hover {
+  border-color: #c6dbff;
+}
+.clinic-logo,
+.avatar {
+  width: 68px;
+  height: 68px;
+  border-radius: 17px;
+}
+.clinic-logo svg {
+  width: 36px;
+  height: 36px;
+  fill: currentColor;
+  stroke: white;
+  stroke-width: 1.25;
+}
+.clinic-logo.tone0 svg {
+  stroke: currentColor;
+}
+.avatar {
+  border-radius: 50%;
+  font-size: 24px;
+  font-weight: 700;
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+.proto .title {
+  font-size: 18px;
+  color: var(--ink);
+  font-weight: 650;
+  text-align: left;
+}
+.flexrow,
+.tags,
+.footline,
+.meta,
+.bill {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.tags {
+  gap: 8px;
+}
+.hcard .tags {
+  margin: 9px 0;
+}
+.badge,
+.urgent {
+  font-size: 12px;
+  padding: 2px 9px;
+  background: #eff5ff;
+  color: #356fc6;
+  border-radius: 5px;
+}
+.urgent {
+  background: #fff0ec;
+  color: #d85b36;
+}
+.meta,
+.subtle {
+  font-size: 13px;
+  color: #637991;
+}
+.meta {
+  gap: 6px;
+}
+.meta span {
+  border-left: 1px solid var(--line);
+  height: 13px;
+  margin: 0 6px;
+}
+.footline {
+  border-top: 1px solid #eef2f8;
+  margin-top: 14px;
+  padding-top: 12px;
+  font-size: 13px;
+}
+.footline .source,
+.footline small {
+  margin-right: auto;
+}
+.proto .source {
+  color: #4f7e92;
+}
+.proto .outline,
+.panel .pick select {
+  border: 1px solid #dce6f3;
+  background: white;
+  padding: 7px 12px;
+  border-radius: 8px;
+  color: #415b79;
+}
+.proto .outline.chosen,
+.proto .outline:hover {
+  border-color: #a3c7ff;
+  background: var(--soft);
+  color: var(--blue);
+}
+.proto .hcard .outline {
+  padding: 5px 10px;
+}
+.proto .fav {
+  color: #8d9fb5;
+  padding: 3px;
+}
+.proto .liked,
+.proto .fav:hover {
+  color: #f0646b;
+}
+.sub {
+  padding-top: 28px;
+  min-height: 75vh;
+}
+.sub h1 {
+  margin: 10px 0 22px;
+}
+.proto .panel .pick select {
+  padding-right: 32px;
+}
+.panel .pick svg {
+  right: 9px;
+}
+.filters .flexrow {
+  margin-top: 17px;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.hint {
+  margin: 20px 0 14px;
+  color: var(--muted);
+}
+.proto .empty {
+  grid-column: 1/-1;
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  padding: 60px 10px;
+}
+.proto .fee {
+  cursor: pointer;
+  border-top: 1px solid var(--line);
+  gap: 14px;
+  padding: 17px 0;
+}
+.fee input {
+  accent-color: var(--blue);
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+.fee b {
+  color: var(--ink);
+  font-size: 16px;
+}
+.fee strong,
+.bill b {
+  margin-left: auto;
+  color: #df7226;
+  white-space: nowrap;
+}
+.proto .bill {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  gap: 5px;
+}
+.bill .source,
+.bill small {
+  width: 100%;
+  justify-content: flex-start;
+}
+.budget {
+  position: sticky;
+  top: 12px;
+  max-height: 95vh;
+  overflow: auto;
+}
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+}
+.week > div {
+  text-align: center;
+  padding: 14px 0;
+  background: var(--bg);
+  border-radius: 8px;
+}
+.week .yes,
+.soft {
+  background: var(--soft);
+  color: var(--blue);
+}
+.soft {
+  padding: 18px;
+  border-radius: 12px;
+  color: #435d7c;
+  overflow-wrap: anywhere;
+}
+.soft p {
+  margin: 9px 0;
+}
+.scroll {
+  overflow: auto;
+}
+.proto table {
+  width: 100%;
+  text-align: left;
+}
+.proto td,
+.proto th {
+  border-bottom: 1px solid var(--line);
+  padding: 14px;
+  min-width: 155px;
+}
+.proto th:first-child {
+  min-width: 106px;
+  background: var(--bg);
+}
+.proto table button {
+  margin: 4px 0;
+}
+.proto footer {
+  padding: 40px 0 80px;
+  color: #71849d;
+  font-size: 13px;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.proto .float,
+.toast {
+  position: fixed;
+  bottom: 24px;
+  right: 4%;
+  box-shadow: 0 6px 24px #1b5fbd30;
+  z-index: 4;
+}
+.toast {
+  bottom: 92px;
+  background: #153153;
+  color: white;
+  padding: 10px 20px;
+  border-radius: 12px;
+}
+.proto dialog {
+  width: min(480px, 92%);
+  max-height: 86vh;
+  margin: auto;
+  border-radius: 18px;
+  color: var(--text);
+}
+.proto dialog > div {
+  padding: 26px;
+}
+.proto dialog::backdrop {
+  background: #0c20465c;
+}
+.proto dialog :is(textarea, select) {
+  border: 1px solid var(--line);
+  padding: 10px;
+  border-radius: 8px;
+}
+.proto textarea {
+  height: 120px;
+}
+@media (max-width: 1100px) {
+  .nav {
+    gap: 16px;
+  }
+  .proto nav {
+    gap: 17px;
+    margin-left: 0;
+  }
+  .proto nav button {
+    font-size: 14px;
+  }
+  .hero-content {
+    min-height: 324px;
+  }
+  .hero-content > img {
+    bottom: 50px;
+  }
+  .quick b {
+    font-size: 15px;
+  }
+  .quick small {
+    font-size: 12px;
+  }
+  .proto .quick button {
+    gap: 9px;
+  }
+  .tile {
+    width: 42px;
+    height: 42px;
+  }
+  .columns {
+    grid-template-columns: minmax(0, 1.8fr) minmax(275px, 1fr);
+    gap: 14px;
+  }
+  .hcard {
+    padding: 16px;
+    gap: 11px;
+  }
+  .clinic-logo,
+  .avatar {
+    width: 50px;
+    height: 50px;
+  }
+  .cards {
+    grid-template-columns: 1fr;
+  }
+  .proto .title {
+    font-size: 16px;
+  }
+  .footline {
+    gap: 7px;
+  }
+  .hotwords {
+    gap: 12px;
+  }
+}
+@media (max-width: 900px) {
+  .nav {
+    height: auto;
+    flex-wrap: wrap;
+    padding-top: 12px;
+    row-gap: 5px;
+  }
+  .proto nav {
+    order: 5;
+    height: 43px;
+    width: 100%;
+    justify-content: space-between;
+  }
+  .hero-text {
+    width: 59%;
+  }
+  .hero-content > img {
+    width: 43%;
+  }
+  .quick small {
+    display: none;
+  }
+  .proto .quick button {
+    flex-direction: column;
+  }
+  .columns {
+    grid-template-columns: 1fr;
+  }
+  .budget {
+    max-height: none;
+    position: static;
+  }
+  .budget:has(.bill) {
+    grid-row: 1;
+  }
+  .hero-text > p {
+    font-size: 14px;
+  }
+}
+@media (max-width: 660px) {
+  .frame {
+    width: 92%;
+  }
+  .nav {
+    column-gap: 11px;
+  }
+  .proto .brandname {
+    font-size: 18px;
+    gap: 5px;
+  }
+  .brandname img {
+    width: 30px;
+  }
+  .city > svg {
+    display: none;
+  }
+  .my {
+    padding: 6px 8px;
+  }
+  .proto nav {
+    gap: 5px;
+  }
+  .proto nav button {
+    font-size: 13px;
+  }
+  .demo-tag {
+    font-size: 10px;
+    top: 3px;
+  }
+  .hero-content {
+    min-height: 0;
+    padding: 36px 0 40px;
+  }
+  .hero-text {
+    width: 100%;
+  }
+  .hero-content > img {
+    top: 28px;
+    width: 40%;
+    right: -3%;
+  }
+  .hero-text h1 {
+    font-size: clamp(18px, 5.35vw, 29px);
+    max-width: 65%;
+    line-height: 1.4;
+  }
+  .hero-text em {
+    display: block;
+  }
+  .hero-text > p {
+    display: none;
+  }
+  .searchtabs {
+    margin: 24px 0 6px;
+    gap: 21px;
+  }
+  .proto .searchtabs button {
+    font-size: 14px;
+  }
+  .searchbox {
+    padding: 4px 4px 4px 10px;
+    gap: 6px;
+  }
+  .searchbox input {
+    font-size: 14px;
+  }
+  .proto .searchbox button {
+    padding: 9px 20px;
+    font-size: 14px;
+  }
+  .hotwords {
+    font-size: 12px;
+    gap: 9px;
+    margin-top: 11px;
+  }
+  .hotwords button:last-child {
+    display: none;
+  }
+  .quick {
+    padding: 15px 0;
+    margin-bottom: 18px;
+  }
+  .quick b {
+    font-size: 12px;
+  }
+  .proto .quick button {
+    gap: 5px;
+    border: 0;
+  }
+  .tile {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+  }
+  .tile svg {
+    width: 22px;
+  }
+  .panel,
+  .hcard {
+    padding: 15px;
+    border-radius: 13px;
+  }
+  .proto h2 {
+    font-size: 18px;
+  }
+  .proto h1 {
+    font-size: 22px;
+  }
+  .hero-text h1 {
+    font-size: 5.35vw;
+  }
+  .hcard {
+    gap: 9px;
+  }
+  .hcard .clinic-logo,
+  .hcard .avatar {
+    width: 39px;
+    height: 39px;
+    border-radius: 11px;
+    font-size: 17px;
+  }
+  .clinic-logo svg {
+    width: 25px;
+    height: 25px;
+  }
+  .proto .title {
+    font-size: 15px;
+    max-width: 84%;
+  }
+  .meta,
+  .proto small,
+  .footline,
+  .proto .source {
+    font-size: 12px;
+  }
+  .meta {
+    gap: 3px;
+  }
+  .meta span {
+    margin: 0 3px;
+  }
+  .footline {
+    margin-left: -48px;
+  }
+  .badge,
+  .urgent {
+    padding: 2px 5px;
+    font-size: 11px;
+  }
+  .flexrow {
+    gap: 7px;
+  }
+  .tags {
+    gap: 5px;
+  }
+  .proto .outline,
+  .panel .pick select {
+    font-size: 13px;
+  }
+  .week {
+    gap: 2px;
+  }
+  .week small {
+    font-size: 10px;
+  }
+  .fee {
+    gap: 8px;
+  }
+  .fee strong {
+    font-size: 13px;
+  }
+  .proto .sub {
+    padding-top: 21px;
+  }
+  .proto footer {
+    gap: 6px;
+  }
+  .proto .float {
+    bottom: 12px;
+  }
+  .proto .hcard .outline {
+    padding: 4px 5px;
+  }
+  .stack {
+    gap: 12px;
+  }
+}
+.proto .outline {
+  outline: none;
+}
+.proto .outline:focus-visible {
+  outline: 2px solid var(--blue);
+}
+.proto .bill .source {
+  width: auto;
+  margin-right: auto;
+}
+.proto .bill .outline {
+  font-size: 12px;
+  padding: 4px 8px;
+}
+.proto .bill .link {
+  max-width: 65%;
+}
+.jump {
+  display: none;
+}
+@media (max-width: 900px) {
+  .budget:has(.bill) {
+    grid-row: auto;
+  }
+  .jump {
+    display: block;
+    position: sticky;
+    top: 8px;
+    text-align: center;
+    z-index: 2;
+    padding: 12px;
+    background: #e4efff;
+    border-radius: 10px;
+    color: var(--blue);
+    font-weight: 600;
+  }
+}

@@ -12,7 +12,12 @@ const DEFAULT_OUT = join(ROOT, 'data', 'pet-sources', 'merchant-full');
 const BLOCK_CODES = new Set(['HTTP_BLOCKED', 'CHALLENGE', 'ROBOTS_UNAVAILABLE', 'ROBOTS_DENIED']);
 const now = () => new Date().toISOString();
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
-const keyOf = (task) => task.site + '\t' + task.url;
+const keyOf = (task) => {
+  if (task.site !== 'bagong') return task.site + '\t' + task.url;
+  const url = new URL(task.url);
+  if (/^\/s\d+\/?$/.test(url.pathname) && !url.search) url.pathname = url.pathname.replace(/\/?$/, '/');
+  return task.site + '\t' + url.href;
+};
 const observationKey = (row) => {
   const content = { ...row };
   delete content.fetched_at;
@@ -89,6 +94,7 @@ function canonicalTask(site, rawUrl, sources) {
   url.hash = '';
   let kind = classifyMerchantUrl(site, url.href);
   if (kind === 'detail' && (site === 'achong' || site === 'apwol')) url.pathname = url.pathname.replace(/\/+$/, '');
+  if (kind === 'detail' && site === 'bagong' && /^\/s\d+\/?$/.test(url.pathname)) url.pathname = url.pathname.replace(/\/?$/, '/');
   if (kind === 'detail' && site === 'bagong' && /\/service\/$/.test(url.pathname)) url.pathname = url.pathname.slice(0, -1);
   kind = classifyMerchantUrl(site, url.href);
   return kind ? { site, url: url.href, kind } : null;
@@ -183,7 +189,11 @@ export async function runSync({
     const seed = new URL(sources.bagong);
     if (seed.pathname === '/jiyang/beijing/' && !seed.search) {
       enqueue(run, target, 'bagong', new URL('/jiyang/shanghai/', seed).href, sources, 'list');
+      enqueue(run, target, 'bagong', new URL('/sj/beijing/', seed).href, sources, 'list');
     }
+  }
+  if (sites.includes('uchongs')) {
+    enqueue(run, target, 'uchongs', new URL('/shop/s0n3', sources.uchongs).href, sources, 'list');
   }
   const robotsBySite = new Map();
   const lastRequestAt = new Map();

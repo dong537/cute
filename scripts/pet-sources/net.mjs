@@ -55,7 +55,7 @@ export async function fetchWithPolicy(rawUrl, {
       current = new URL(location, current);
       continue;
     }
-    if ([400, 401, 403, 429].includes(response.status)) {
+    if ([400, 401, 403, 429, 503].includes(response.status)) {
       throw failure('HTTP_BLOCKED', 'HTTP ' + response.status + ' at ' + current.href, response.status);
     }
     if (!response.ok) throw failure('HTTP_ERROR', 'HTTP ' + response.status + ' at ' + current.href, response.status);
