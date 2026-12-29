@@ -38,7 +38,10 @@ else
     if curl --fail --silent --max-time 3 http://127.0.0.1:3000/api/release >/dev/null \
         && curl --fail --silent --max-time 3 http://127.0.0.1:3000/submissions >/dev/null \
         && curl --fail --silent --max-time 3 http://127.0.0.1:3000/ >/dev/null; then
-      if node scripts/site/release-articles.mjs check-live "$release_commit" "$previous_release"; then
+      if node scripts/site/release-articles.mjs check-live "$release_commit" "$previous_release" &&
+        curl --noproxy '*' --fail --silent --show-error --max-time 10 \
+          --connect-to 43.142.180.38:443:127.0.0.1:443 https://43.142.180.38/api/release |
+          node -e 'process.exit(JSON.parse(require("fs").readFileSync(0,"utf8")).commit === process.argv[1] ? 0 : 1)' "$release_commit"; then
         echo "Activated $release_dir"
         exit 0
       fi
