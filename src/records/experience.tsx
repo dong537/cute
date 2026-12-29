@@ -124,6 +124,34 @@ export function Experience({ p, related, entries = stories }: { p: Params; entri
     );
   return <Learn stories={entries} p={p} s={s} related={related} />;
 }
+function LongArticle({ paragraphs }: { paragraphs: string[] }) {
+  const sourceLine = /^\[(\d+)\] (.+) (https:\/\/\S+)$/;
+  const references = new Map<string, { title: string; url: string }>();
+  for (const line of paragraphs.join('\n').split(/\r?\n/)) {
+    const match = line.match(sourceLine);
+    if (match) references.set(match[1], { title: match[2], url: match[3] });
+  }
+  function cite(text: string) {
+    return text.split(/(\[\d+\]|【\d+】)/).map((part, i) => {
+      const ref = i % 2 ? references.get(part.slice(1, -1)) : undefined;
+      return ref ? <sup key={i}><a className="citation" href={ref.url} target="_blank"
+        rel="noopener noreferrer" title={ref.title} aria-label={`参考资料${part} ${ref.title}（新标签页）`}>{part}</a></sup> : part;
+    });
+  }
+  return <>
+    <p className="soft">{cite(paragraphs[0])}</p>
+    {paragraphs.slice(1).map((text, index) => (
+      <section key={index}>
+        {text.split(/\r?\n\s*\n/).map((block, i) => {
+          if (block.startsWith('## ')) return <h3 key={i}>{block.slice(3)}</h3>;
+          const source = block.match(sourceLine);
+          if (source) return <p key={i}><a className="link" href={source[3]} target="_blank" rel="noopener noreferrer">[{source[1]}] {source[2]} ↗</a></p>;
+          return <p key={i}>{cite(block)}</p>;
+        })}
+      </section>
+    ))}
+  </>;
+}
 function Learn({ p, s, related, stories }: { stories:typeof import("./learn-data").stories; p: Params; s: State; related?: ArticleLinks }) {
   const [q, search] = useState(p.q || '');
   const article = stories.find((t) => t.id === p.id);
@@ -206,7 +234,7 @@ function Learn({ p, s, related, stories }: { stories:typeof import("./learn-data
             <h2>{article.title}</h2>
             <small>宠医信源编辑整理 · {article.date}</small>
             {guide?.id === 'emergency' && <div className="sim-bar">模拟排班不能确认今晚是否有医生值班。请直接联系医院核实，无需等清单勾完再出发。</div>}
-            {article.paragraphs.map((t, i) => (
+            {article.paragraphs[1]?.startsWith('## ') ? <LongArticle paragraphs={article.paragraphs} /> : article.paragraphs.map((t, i) => (
               <section key={i}>
                 <h3>{['先看重点', '留意细节', '下一步怎么做'][i]}</h3>
                 <p>{t}</p>

@@ -1,5 +1,6 @@
 import {readFileSync, writeFileSync, renameSync} from 'node:fs';
 import {stories} from './learn-data';
+import knowledgeArticles from './knowledge-articles.json';
 
 export type Story = typeof stories[number];
 export type ClinicEdit = {
@@ -35,6 +36,7 @@ export function commit(next:Changes, action:string,label:string,path:string) {
 export function articles(edits=changes(), includeDrafts=false) {
   return [
     ...Object.values(edits.articles).filter(x=>includeDrafts||!x.draft).map(x=>x.story).reverse(),
+    ...knowledgeArticles.filter(s=>!edits.articles[s.id]),
     ...stories.filter(s=>!edits.articles[s.id]),
   ];
 }
