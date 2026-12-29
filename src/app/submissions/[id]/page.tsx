@@ -23,7 +23,11 @@ export default async function SubmissionPage({ params }: Props) {
     <nav className="breadcrumb" aria-label="当前位置">
       <Link href="/submissions"><ArrowLeft size={15} aria-hidden="true" />返回投稿文章</Link>
     </nav>
-    <article data-published-article={article.merchantId ? article.id : undefined} data-merchant-id={article.merchantId}>
+    <article
+      data-published-article={article.id}
+      data-article-category={article.category}
+      data-merchant-id={article.category === 'merchant' ? article.merchantId : undefined}
+    >
       <header className="article-heading">
         <h1>{article.title}</h1>
         <div className="article-byline">
@@ -31,7 +35,7 @@ export default async function SubmissionPage({ params }: Props) {
           <span><CalendarDays size={14} aria-hidden="true" /><time dateTime={article.publishedAt}>{formatDate(article.publishedAt)}</time></span>
           <span>内容未经本站核验</span>
         </div>
-        {article.merchantId && <Link className="text-link" href={`/merchants/${article.merchantId}`}>查看关联商家档案</Link>}
+        {article.category === 'merchant' && article.merchantId && <Link className="text-link" href={`/merchants/${article.merchantId}`}>查看关联商家档案</Link>}
         <p className="article-lead">{article.summary}</p>
       </header>
       <div className="article-content">
@@ -39,12 +43,12 @@ export default async function SubmissionPage({ params }: Props) {
           <h2>{section.heading}</h2>
           {section.paragraphs.map((paragraph, paragraphIndex) => <p key={paragraphIndex}>{paragraph}</p>)}
         </section>)}
-        {article.merchantId && article.images && article.images.length > 0 && <section>
+        {article.images && article.images.length > 0 && <section>
           <h2>文章配图</h2>
           <div className="article-images">
             {article.images.map(image => <img
               key={image.name}
-              src={`/article-media/${article.merchantId}/${article.id}/${image.name}`}
+              src={`/article-media/${article.category === 'merchant' ? article.merchantId : article.category}/${article.id}/${image.name}`}
               alt={image.alt}
               loading="lazy"
               decoding="async"

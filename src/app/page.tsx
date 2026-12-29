@@ -23,6 +23,7 @@ import { doctorPage } from '@/records/doctors';
 import { DoctorDirectory } from '@/records/doctor-directory';
 import { Experience } from '@/records/experience';
 import { articles } from '@/records/editorial';
+import { listPublishedArticles } from '@/lib/article-submissions';
 type Query = Record<string, string>;
 export default async function Home({
   searchParams,
@@ -63,10 +64,18 @@ export default async function Home({
   if (page === 'learn') {
     const related = p.id ? await articleLinks({...p, city}) : undefined;
     const scope = related?.city ?? city;
+    const publishedEducation = await listPublishedArticles(1, 8, 'education');
     return <Shell page={page} city={scope} articleId={p.id} category={p.category}>
       <div className="frame sub">
         <Link className="back" href="/">← 首页</Link>
         <h1>知识科普</h1>
+        {publishedEducation.articles.length > 0 && <section className="panel stack published-education" aria-labelledby="published-education-heading">
+          <div className="head"><h2 id="published-education-heading">投稿科普</h2><Link href="/submissions?category=education">全部投稿科普 →</Link></div>
+          {publishedEducation.articles.map(article => <div key={article.id} className="published-education-row">
+            <Link className="link" href={`/submissions/${article.id}`} data-published-article={article.id}>{article.title}</Link>
+            <p>{article.summary}</p>
+          </div>)}
+        </section>}
         <Experience key={JSON.stringify(p)} p={{...p, city:scope}} related={related} entries={stories} />
       </div>
     </Shell>;

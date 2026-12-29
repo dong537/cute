@@ -25,8 +25,20 @@ if ! cmp -s "$caddyfile" "$new_config"; then
   current_config="$("$binary" adapt --config "$caddyfile" --adapter caddyfile)"
   base_config="$("$binary" adapt --config "$script_dir/cute.caddy" --adapter caddyfile)"
   if [[ "$current_config" != "$base_config" ]]; then
-    echo "The existing Caddyfile contains custom routes. Merge the article HTTPS configuration before deployment." >&2
-    exit 1
+    # An operator-managed proxy may also serve other sites. Leave it intact.
+    "$binary" validate --config "$caddyfile" --adapter caddyfile
+    systemctl is-active --quiet caddy
+    curl --noproxy '*' --fail --silent --show-error --max-time 10 \
+      --connect-to "$public_ip:443:127.0.0.1:443" "https://$public_ip/" >/dev/null
+    response="$(curl --noproxy '*' --silent --show-error --max-time 5 \
+      --output /dev/null --write-out '%{http_code} %{redirect_url}' \
+      --connect-to "$public_ip:80:127.0.0.1:80" --request POST "http://$public_ip/api/articles")"
+    case "$response" in
+      "426 "|"308 https://$public_ip/api/articles"|"307 https://$public_ip/api/articles") ;;
+      *) echo "Unexpected HTTP upload route. Leaving Caddy unchanged." >&2; exit 1 ;;
+    esac
+    echo "Verified existing HTTPS and HTTP upload handling. Keeping custom Caddy routes."
+    exit 0
   fi
 fi
 

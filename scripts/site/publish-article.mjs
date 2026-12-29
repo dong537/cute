@@ -2,7 +2,7 @@ import { open, lstat } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { loadCatalog, matchMerchant } from './article-content.mjs';
+import { createArticleFiles, loadCatalog, matchMerchant, resolveArticleCategory } from './article-content.mjs';
 import { checkArticlePublication, PublicationError, publishArticle } from './github-article-publisher.mjs';
 
 const repositoryRoot = fileURLToPath(new URL('../../', import.meta.url));
@@ -10,7 +10,7 @@ const merchantId = /^(?:pet|funeral)_[a-f0-9]{24}$/;
 const maxDisplayedCandidates = 30;
 const usage = [
   'node scripts/site/publish-article.mjs match --draft <file>',
-  'node scripts/site/publish-article.mjs submit --draft <file> --confirm <merchantId>',
+  'node scripts/site/publish-article.mjs submit --draft <file> [--confirm <merchantId>]',
   'node scripts/site/publish-article.mjs status --receipt <file>'
 ].join('\n');
 
@@ -32,8 +32,8 @@ function optionsFor(command, args) {
   } catch {
     throw usageError();
   }
-  if (parsed.positionals.length || names[command].some(name => !parsed.values[name]) ||
-      (command === 'submit' && !merchantId.test(parsed.values.confirm))) {
+  if (parsed.positionals.length || (command === 'status' ? !parsed.values.receipt : !parsed.values.draft) ||
+      (command === 'submit' && parsed.values.confirm && !merchantId.test(parsed.values.confirm))) {
     throw usageError();
   }
   return parsed.values;
@@ -87,8 +87,33 @@ async function main([command, ...args]) {
   const draftPath = resolve(options.draft);
   const draft = await readJson(draftPath, 512 * 1024);
   if (command === 'submit') {
+    let category;
+    try {
+      category = resolveArticleCategory(draft?.category, Object.hasOwn(draft ?? {}, 'merchant'));
+    } catch {
+      throw new PublicationError('invalid_draft', '请在草稿中将 category 填为 merchant、education 或 consultation。');
+    }
+    if (category === 'merchant' && !merchantId.test(options.confirm ?? '')) throw usageError();
+    if (category !== 'merchant' && options.confirm) {
+      throw new PublicationError('invalid_draft', '科普和咨询文章不需要机构确认 ID。');
+    }
     const receipt = await publishArticle({ draft, confirmedMerchantId: options.confirm, baseDir: dirname(draftPath) });
     print({ status: 'committed', ...receipt });
+    return;
+  }
+  let category;
+  try {
+    category = resolveArticleCategory(draft?.category, Object.hasOwn(draft ?? {}, 'merchant'));
+  } catch {
+    throw new PublicationError('invalid_draft', '请在草稿中将 category 填为 merchant、education 或 consultation。');
+  }
+  if (category !== 'merchant') {
+    try {
+      await createArticleFiles({ draft, catalog: [], baseDir: dirname(draftPath) });
+    } catch {
+      throw new PublicationError('invalid_draft', '请检查文章字段、分类和图片引用。');
+    }
+    print({ status: 'ready', category, message: '该类别不需要机构匹配，可以进入 submit。' });
     return;
   }
   const catalog = await loadCatalog(repositoryRoot).catch(() => {

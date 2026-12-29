@@ -30,6 +30,17 @@ function draft(overrides = {}) {
   };
 }
 
+function categorizedDraft(category, overrides = {}) {
+  return {
+    category,
+    title: '按类别发布的文章',
+    summary: '用于测试分类路径的文章摘要。',
+    author: '测试作者',
+    sections: [{ heading: '正文', paragraphs: ['用于验证目录分流的正文内容。'] }],
+    ...overrides
+  };
+}
+
 function prepareArticle(overrides = {}, baseDir) {
   return createArticleFiles({ draft: draft(overrides), catalog: [merchant, secondMerchant], confirmedMerchantId: merchant.id, baseDir, publishedAt: timestamp });
 }
@@ -103,6 +114,7 @@ test('requires a valid draft and explicit confirmation before creating canonical
   assert.match(first.article.id, /^[a-f0-9]{32}$/);
   assert.equal(first.article.id, second.article.id);
   assert.equal(first.article.title, '就诊前的资料核对');
+  assert.equal(first.article.category, 'merchant');
   assert.equal(first.article.publishedAt, timestamp);
   assert.equal(first.files[0].path, 'data/articles/' + merchant.id + '/' + first.article.id + '.json');
   assert.deepEqual(JSON.parse(first.files[0].bytes), first.article);
@@ -116,6 +128,76 @@ test('requires a valid draft and explicit confirmation before creating canonical
     assert.ok(!error.message.includes(secretShape));
     return true;
   });
+});
+
+test('routes education and consultation articles to category directories without merchant matching', async t => {
+  const root = await fixture(t);
+  const imageBytes = await image();
+  await write(root, 'cover.png', imageBytes);
+  const releases = [];
+
+  for (const category of ['education', 'consultation']) {
+    const release = await createArticleFiles({
+      draft: categorizedDraft(category, { images: [{ file: 'cover.png', alt: category + ' 配图' }] }),
+      catalog: [],
+      baseDir: root,
+      publishedAt: timestamp
+    });
+    releases.push(release);
+    assert.equal(release.article.category, category);
+    assert.equal(Object.hasOwn(release.article, 'merchantId'), false);
+    assert.equal(release.files[0].path, `data/articles/${category}/${release.article.id}.json`);
+    assert.equal(release.files[1].path, `public/article-media/${category}/${release.article.id}/01.png`);
+    assert.equal(JSON.parse(release.files[0].bytes).category, category);
+    await saveArticle(root, release);
+  }
+
+  assert.notEqual(releases[0].article.id, releases[1].article.id);
+  const articles = await validateArticleRepository(root);
+  assert.equal(articles.length, 2);
+  for (const release of releases) {
+    assert.ok(articles.some(article => article.id === release.article.id && article.category === release.article.category));
+  }
+});
+
+test('requires merchant selectors only for merchant articles and rejects category/path mismatches', async t => {
+  const root = await fixture(t);
+  const release = await createArticleFiles({
+    draft: categorizedDraft('education'),
+    catalog: [],
+    baseDir: root,
+    publishedAt: timestamp
+  });
+  await assert.rejects(createArticleFiles({
+    draft: categorizedDraft('education', { merchant: draft().merchant }),
+    catalog: [merchant],
+    confirmedMerchantId: merchant.id,
+    baseDir: root,
+    publishedAt: timestamp
+  }), /Non-merchant articles must not contain a merchant selector/);
+  await assert.rejects(createArticleFiles({
+    draft: categorizedDraft('unsupported'),
+    catalog: [],
+    baseDir: root,
+    publishedAt: timestamp
+  }), /Article category must be merchant, education or consultation/);
+
+  await write(root, `data/articles/consultation/${release.article.id}.json`, release.files[0].bytes);
+  await assert.rejects(validateArticleRepository(root), /category does not agree with its repository path/);
+});
+
+test('reads legacy merchant article JSON without a category field', async t => {
+  const root = await fixture(t);
+  const release = await prepareArticle();
+  const legacyArticle = { ...release.article };
+  delete legacyArticle.category;
+  await write(root, release.files[0].path, JSON.stringify(legacyArticle));
+
+  const articles = await validateArticleRepository(root);
+  assert.equal(articles.length, 1);
+  assert.equal(articles[0].id, release.article.id);
+  assert.equal(articles[0].category, 'merchant');
+  assert.equal(articles[0].merchantId, merchant.id);
 });
 
 test('maps PNG, JPEG and WebP to validated canonical image references regardless of draft file extension', async t => {

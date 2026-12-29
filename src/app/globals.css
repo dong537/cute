@@ -223,6 +223,12 @@ small { font-size: 12px; }
 .news-list h2 a:hover { color: var(--accent); }
 .news-list h2 a svg { display: inline; vertical-align: middle; margin-left: 8px; color: var(--green); }
 .news-list > li > span { display: none; }
+.article-category-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.article-category-nav a { border: 1px solid var(--line); border-radius: 4px; padding: 6px 12px; color: var(--muted); font-size: 12px; }
+.article-category-nav a:hover, .article-category-nav a[aria-current="page"] { border-color: var(--green); color: var(--green); background: var(--soft); }
+.published-education { margin-bottom: 22px; }
+.published-education-row { border-top: 1px solid var(--line); padding-top: 12px; }
+.published-education-row p { margin-top: 4px; color: var(--muted); font-size: 12px; }
 .merchant-submissions h3 { margin-block: 4px 8px; }
 .merchant-submissions h3 a { color: var(--green); }
 .merchant-submissions h3 a:hover { color: var(--accent); }

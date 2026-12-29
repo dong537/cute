@@ -1,6 +1,13 @@
 import { createHash } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
-import { createArticleFiles, merchantDetailMatchesCatalog, parseCatalog } from './article-content.mjs';
+import {
+  articleMediaPath,
+  articleRepositoryPath,
+  createArticleFiles,
+  merchantDetailMatchesCatalog,
+  parseCatalog,
+  resolveArticleCategory
+} from './article-content.mjs';
 
 const githubOrigin = 'https://api.github.com';
 const repository = '/repos/dong537/cute';
@@ -190,10 +197,7 @@ function conflictingPath() {
 }
 
 function assertNewPaths(tree, article, files) {
-  const expected = new Set([
-    'data/articles/' + article.merchantId + '/' + article.id + '.json',
-    ...article.images.map(image => 'public' + mediaPath(article, image))
-  ]);
+  const expected = new Set([articleRepositoryPath(article), ...article.images.map(image => 'public' + mediaPath(article, image))]);
   if (files.length !== expected.size) throw conflictingPath();
   const available = new Map();
   const existingArticleSuffix = '/' + article.id + '.json';
@@ -251,6 +255,12 @@ async function reconcileUpdate(api, original, receipt, error) {
 }
 
 export async function publishArticle({ draft, confirmedMerchantId, baseDir, fetchImpl = globalThis.fetch }) {
+  let category;
+  try {
+    category = resolveArticleCategory(draft?.category, Object.hasOwn(draft ?? {}, 'merchant'));
+  } catch {
+    throw new PublicationError('invalid_draft', '请在草稿中将 category 填为 merchant、education 或 consultation。');
+  }
   const api = githubClient(tokenFromEnv(), fetchImpl);
   const user = await api('/user');
   if (!isStringMatching(user?.login, /^[a-z\d][a-z\d-]{0,38}$/i)) throw invalidGitHubResponse();
@@ -273,15 +283,17 @@ export async function publishArticle({ draft, confirmedMerchantId, baseDir, fetc
     if (typeof entry?.path !== 'string' || tree.has(entry.path)) throw invalidGitHubResponse();
     tree.set(entry.path, entry);
   }
-  const [manifestBytes, catalogBytes] = await Promise.all([
-    readBlob(api, tree, manifestPath),
-    readBlob(api, tree, catalogPath)
-  ]);
-  let catalog;
-  try {
-    catalog = parseCatalog(manifestBytes, catalogBytes);
-  } catch {
-    throw new PublicationError('invalid_catalog', 'main 的商家目录和清单校验失败。');
+  let catalog = [];
+  if (category === 'merchant') {
+    const [manifestBytes, catalogBytes] = await Promise.all([
+      readBlob(api, tree, manifestPath),
+      readBlob(api, tree, catalogPath)
+    ]);
+    try {
+      catalog = parseCatalog(manifestBytes, catalogBytes);
+    } catch {
+      throw new PublicationError('invalid_catalog', 'main 的商家目录和清单校验失败。');
+    }
   }
   let content;
   try {
@@ -300,19 +312,23 @@ export async function publishArticle({ draft, confirmedMerchantId, baseDir, fetc
     throw new PublicationError('invalid_draft', reason ?? '文章草稿校验失败，请检查字段和格式。');
   }
   const { article, files } = content;
-  const selectedMerchant = catalog.find(item => item.id === article.merchantId);
-  if (!selectedMerchant) throw new PublicationError('invalid_catalog', 'main 的商家目录不包含已确认的商家。');
-  await verifyMerchantDetail(api, tree, selectedMerchant);
+  if (category === 'merchant') {
+    const selectedMerchant = catalog.find(item => item.id === article.merchantId);
+    if (!selectedMerchant) throw new PublicationError('invalid_catalog', 'main 的商家目录不包含已确认的商家。');
+    await verifyMerchantDetail(api, tree, selectedMerchant);
+  }
   assertArticleIdentity(article);
   assertNewPaths(tree, article, files);
   if (await mainHead(api) !== original) throw changedBranch();
 
-  // The blob already exists. This idempotent write checks the token's actual
-  // Contents permission, which GitHub's accepted-permissions header doesn't expose.
-  await writeBlob(api, manifestBytes, true);
   const entries = [];
   for (const file of files) {
-    entries.push({ path: file.path, mode: '100644', type: 'blob', sha: await writeBlob(api, file.bytes) });
+    entries.push({
+      path: file.path,
+      mode: '100644',
+      type: 'blob',
+      sha: await writeBlob(api, file.bytes, entries.length === 0)
+    });
   }
   const newTree = await api(git + '/trees', { method: 'POST', body: { base_tree: baseTree, tree: entries } });
   if (!isStringMatching(newTree?.sha, gitSha)) throw invalidGitHubResponse();
@@ -322,7 +338,11 @@ export async function publishArticle({ draft, confirmedMerchantId, baseDir, fetc
   });
   if (!isStringMatching(newCommit?.sha, gitSha)) throw invalidGitHubResponse();
   const commit = newCommit.sha;
-  const receipt = { commit, login: user.login, article: { id: article.id, merchantId: article.merchantId, images: article.images } };
+  const receipt = {
+    commit,
+    login: user.login,
+    article: { id: article.id, category: article.category, ...(article.merchantId ? { merchantId: article.merchantId } : {}), images: article.images }
+  };
   if (await mainHead(api) !== original) throw changedBranch();
   try {
     const ref = await api(git + '/refs/heads/' + branch, { method: 'PATCH', body: { sha: commit, force: false } });
@@ -334,7 +354,15 @@ export async function publishArticle({ draft, confirmedMerchantId, baseDir, fetc
 }
 
 function assertArticleIdentity(article) {
-  if (!isStringMatching(article?.id, articleId) || !isStringMatching(article.merchantId, merchantId) ||
+  let category;
+  try {
+    category = resolveArticleCategory(article?.category, typeof article?.merchantId === 'string');
+  } catch {
+    throw new PublicationError('invalid_receipt', '发布记录的文章类别无效。');
+  }
+  if (!isStringMatching(article?.id, articleId) ||
+      (category === 'merchant' && !isStringMatching(article.merchantId, merchantId)) ||
+      (category !== 'merchant' && article.merchantId !== undefined) ||
       !Array.isArray(article.images) || article.images.length > 8 ||
       article.images.some((image, index) => !isStringMatching(image?.name, imageName) ||
         Number(image.name.slice(0, 2)) !== index + 1 || !isStringMatching(image.sha256, digest))) {
@@ -343,8 +371,7 @@ function assertArticleIdentity(article) {
 }
 
 function mediaPath(article, image) {
-  const directory = '/article-media/' + article.merchantId + '/' + article.id;
-  return image ? directory + '/' + image.name : directory;
+  return articleMediaPath(article, image?.name);
 }
 
 async function publicResponse(fetchImpl, origin, path, type, limit) {
@@ -382,22 +409,34 @@ function containsTag(html, name, attributes) {
 
 async function verifyArticleHttp(fetchImpl, origin, article) {
   const url = '/submissions/' + article.id;
+  const category = resolveArticleCategory(article.category, Boolean(article.merchantId));
   let html;
   try {
     html = (await publicResponse(fetchImpl, origin, url, 'text/html', 8 * mib)).toString('utf8');
-    if (!containsTag(html, 'article', { 'data-published-article': article.id, 'data-merchant-id': article.merchantId })) {
+    const attributes = { 'data-published-article': article.id, 'data-article-category': category };
+    if (category === 'merchant') attributes['data-merchant-id'] = article.merchantId;
+    if (!containsTag(html, 'article', attributes)) {
       return 'article_not_verified';
     }
   } catch {
     return 'article_not_verified';
   }
-  try {
-    const merchantHtml = (await publicResponse(fetchImpl, origin, '/merchants/' + article.merchantId, 'text/html', 8 * mib)).toString('utf8');
-    if (!containsTag(merchantHtml, 'a', { 'data-published-article': article.id, href: url })) {
+  if (category === 'merchant') {
+    try {
+      const merchantHtml = (await publicResponse(fetchImpl, origin, '/merchants/' + article.merchantId, 'text/html', 8 * mib)).toString('utf8');
+      if (!containsTag(merchantHtml, 'a', { 'data-published-article': article.id, href: url })) {
+        return 'merchant_link_not_verified';
+      }
+    } catch {
       return 'merchant_link_not_verified';
     }
-  } catch {
-    return 'merchant_link_not_verified';
+  } else {
+    try {
+      const listing = (await publicResponse(fetchImpl, origin, '/submissions?category=' + category, 'text/html', 8 * mib)).toString('utf8');
+      if (!containsTag(listing, 'a', { 'data-published-article': article.id, href: url })) return 'category_link_not_verified';
+    } catch {
+      return 'category_link_not_verified';
+    }
   }
   for (const image of article.images) {
     const path = mediaPath(article, image);

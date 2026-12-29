@@ -9,8 +9,11 @@ interface PublishedArticleImage {
   sha256: string;
 }
 
+export type ArticleCategory = 'merchant' | 'education' | 'consultation';
+
 export interface PublishedArticle {
   id: string;
+  category: ArticleCategory;
   publishedAt: string;
   title: string;
   summary: string;
@@ -21,7 +24,7 @@ export interface PublishedArticle {
 }
 
 interface RepositoryArticle extends PublishedArticle {
-  merchantId: string;
+  merchantId?: string;
   images: PublishedArticleImage[];
 }
 
@@ -42,7 +45,7 @@ function openLegacyStore() {
 
 function toArticle(row: ArticleRow): PublishedArticle {
   const { title, summary, author, sections } = JSON.parse(row.content) as PublishedArticle;
-  return { id: row.id, publishedAt: row.published_at, title, summary, author, sections };
+  return { id: row.id, category: 'merchant', publishedAt: row.published_at, title, summary, author, sections };
 }
 
 function compareArticles(a: PublishedArticle, b: PublishedArticle) {
@@ -65,7 +68,7 @@ async function loadRepository() {
   return {
     articles,
     byId: new Map(articles.map(article => [article.id, article])),
-    byMerchant: Map.groupBy(articles, article => article.merchantId),
+    byMerchant: Map.groupBy(articles.filter(article => article.category === 'merchant'), article => article.merchantId),
   };
 }
 
@@ -95,9 +98,13 @@ export async function findPublishedArticle(id: string): Promise<PublishedArticle
   return (await getRepository()).byId.get(id) ?? null;
 }
 
-export async function listPublishedArticles(page: number, pageSize: number) {
-  const { articles: releaseArticles } = await getRepository();
+export async function listPublishedArticles(page: number, pageSize: number, category?: ArticleCategory) {
+  const { articles } = await getRepository();
+  const releaseArticles = category ? articles.filter(article => article.category === category) : articles;
   const offset = (page - 1) * pageSize;
+  if (category && category !== 'merchant') {
+    return { articles: releaseArticles.slice(offset, offset + pageSize), total: releaseArticles.length };
+  }
   const db = openLegacyStore();
   if (!db) return { articles: releaseArticles.slice(offset, offset + pageSize), total: releaseArticles.length };
 

@@ -4,6 +4,8 @@ import { dirname, join, resolve } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 
 const merchantIdPattern = /^(?:pet|funeral)_[a-f0-9]{24}$/;
+const articleCategories = ['merchant', 'education', 'consultation'];
+const nonMerchantCategories = ['education', 'consultation'];
 const articleIdPattern = /^[a-f0-9]{32}$/;
 const mediaNamePattern = /^(?:0[1-8])\.(?:jpg|png|webp)$/;
 const hashPattern = /^[a-f0-9]{64}$/;
@@ -70,8 +72,29 @@ function articleFields({ title, summary, author, sections }) {
   return content;
 }
 
-function articleId(merchantId, title) {
-  return sha256(merchantId + '\0' + normalize(title)).slice(0, 32);
+export function resolveArticleCategory(value, hasMerchant = false) {
+  const category = value ?? (hasMerchant ? 'merchant' : undefined);
+  if (!articleCategories.includes(category)) throw new Error('Article category must be merchant, education or consultation');
+  return category;
+}
+
+export function articleRepositoryPath(article) {
+  const category = resolveArticleCategory(article.category, Boolean(article.merchantId));
+  const directory = category === 'merchant' ? article.merchantId : category;
+  if (category === 'merchant' && !merchantIdPattern.test(directory)) throw new Error('Invalid merchant article identity');
+  return ['data', 'articles', directory, article.id + '.json'].join('/');
+}
+
+export function articleMediaPath(article, imageName) {
+  const category = resolveArticleCategory(article.category, Boolean(article.merchantId));
+  const directory = category === 'merchant' ? article.merchantId : category;
+  if (category === 'merchant' && !merchantIdPattern.test(directory)) throw new Error('Invalid merchant article identity');
+  return '/article-media/' + directory + '/' + article.id + (imageName ? '/' + imageName : '');
+}
+
+function articleId(category, merchantId, title) {
+  const identity = category === 'merchant' ? merchantId : category;
+  return sha256(identity + '\0' + normalize(title)).slice(0, 32);
 }
 
 function json(bytes, label) {
@@ -249,14 +272,21 @@ function assertTimestamp(value) {
 }
 
 export async function createArticleFiles({ draft, catalog, confirmedMerchantId, baseDir, publishedAt = new Date().toISOString() }) {
-  keys(draft, 'Article draft', ['merchant', 'title', 'summary', 'author', 'sections'], ['images']);
+  keys(draft, 'Article draft', ['title', 'summary', 'author', 'sections'], ['category', 'merchant', 'images']);
+  const category = resolveArticleCategory(draft.category, Object.hasOwn(draft, 'merchant'));
+  let merchantId;
+  if (category === 'merchant') {
+    if (!Object.hasOwn(draft, 'merchant')) throw new Error('Merchant article requires a merchant selector');
+    const result = matchMerchant(catalog, draft.merchant);
+    if (result.status !== 'matched') throw new Error('Merchant selector is ' + result.status);
+    if (confirmedMerchantId !== result.merchant.id) throw new Error('Confirmed merchant ID does not match the selected merchant');
+    merchantId = result.merchant.id;
+  } else if (Object.hasOwn(draft, 'merchant') || confirmedMerchantId) {
+    throw new Error('Non-merchant articles must not contain a merchant selector');
+  }
   const content = articleFields(draft);
-  const result = matchMerchant(catalog, draft.merchant);
-  if (result.status !== 'matched') throw new Error('Merchant selector is ' + result.status);
-  if (confirmedMerchantId !== result.merchant.id) throw new Error('Confirmed merchant ID does not match the selected merchant');
   assertTimestamp(publishedAt);
-  const merchantId = result.merchant.id;
-  const id = articleId(merchantId, content.title);
+  const id = articleId(category, merchantId, content.title);
   const files = [];
   const images = [];
   const hashes = new Set();
@@ -278,20 +308,26 @@ export async function createArticleFiles({ draft, catalog, confirmedMerchantId, 
     hashes.add(digest);
     const name = String(images.length + 1).padStart(2, '0') + '.' + extension;
     images.push({ name, alt, sha256: digest });
-    files.push({ path: ['public', 'article-media', merchantId, id, name].join('/'), bytes });
+    files.push({ path: ['public', 'article-media', category === 'merchant' ? merchantId : category, id, name].join('/'), bytes });
   }
-  const article = { id, merchantId, publishedAt, ...content, images };
+  const article = { id, category, ...(merchantId ? { merchantId } : {}), publishedAt, ...content, images };
   const bytes = Buffer.from(JSON.stringify(article, null, 2) + '\n');
   if (bytes.length > maxArticleBytes) throw new Error('Article JSON exceeds the allowed size');
-  files.unshift({ path: ['data', 'articles', merchantId, id + '.json'].join('/'), bytes });
+  files.unshift({ path: articleRepositoryPath(article), bytes });
   return { article, files };
 }
 
-function validateArticle(value, merchantId, id) {
-  keys(value, 'Published article', ['id', 'merchantId', 'publishedAt', 'title', 'summary', 'author', 'sections', 'images']);
+function validateArticle(value, directory, id) {
+  keys(value, 'Published article', ['id', 'publishedAt', 'title', 'summary', 'author', 'sections', 'images'], ['category', 'merchantId']);
+  const category = resolveArticleCategory(value.category, typeof value.merchantId === 'string');
+  const merchantId = category === 'merchant' ? directory : undefined;
+  if ((category === 'merchant' && (!merchantIdPattern.test(merchantId) || value.merchantId !== merchantId)) ||
+      (category !== 'merchant' && (directory !== category || value.merchantId !== undefined))) {
+    throw new Error('Article category does not agree with its repository path: ' + id);
+  }
   const content = articleFields(value);
-  if (value.merchantId !== merchantId || value.id !== id || id !== articleId(merchantId, content.title)) {
-    throw new Error('Article identity does not agree with its filename, title and merchant: ' + id);
+  if (value.id !== id || id !== articleId(category, merchantId, content.title)) {
+    throw new Error('Article identity does not agree with its filename, title and category: ' + id);
   }
   assertTimestamp(value.publishedAt);
   const hashes = new Set();
@@ -304,7 +340,7 @@ function validateArticle(value, merchantId, id) {
     hashes.add(image.sha256);
     return { name: image.name, alt: plainText(image.alt, 'Article image description', 160), sha256: image.sha256 };
   });
-  return { id, merchantId, publishedAt: value.publishedAt, ...content, images };
+  return { id, category, ...(merchantId ? { merchantId } : {}), publishedAt: value.publishedAt, ...content, images };
 }
 
 async function entries(path, pattern, directory) {
@@ -319,16 +355,22 @@ async function entries(path, pattern, directory) {
 async function readArticles(dataPath) {
   const found = new Map();
   if (!dataPath) return found;
-  for (const merchantId of await entries(dataPath, merchantIdPattern, true)) {
-    const folder = join(dataPath, merchantId);
+  const directoriesByCategory = await readdir(dataPath, { withFileTypes: true });
+  for (const directory of directoriesByCategory) {
+    if (!directory.isDirectory() || directory.isSymbolicLink() ||
+        (!merchantIdPattern.test(directory.name) && !nonMerchantCategories.includes(directory.name))) {
+      throw new Error('Unexpected article path under ' + dataPath);
+    }
+    const categoryDirectory = directory.name;
+    const folder = join(dataPath, categoryDirectory);
     const names = await entries(folder, /^[a-f0-9]{32}\.json$/, false);
-    if (!names.length) throw new Error('Empty article directory: ' + merchantId);
+    if (!names.length) throw new Error('Empty article directory: ' + categoryDirectory);
     for (const name of names) {
       const id = name.slice(0, -5);
       if (found.has(id)) throw new Error('Duplicate published article ID: ' + id);
       const path = join(folder, name);
       const value = json(await regularBytes(path, maxArticleBytes), path);
-      found.set(id, validateArticle(value, merchantId, id));
+      found.set(id, validateArticle(value, categoryDirectory, id));
     }
   }
   return found;
@@ -337,20 +379,27 @@ async function readArticles(dataPath) {
 async function validateRepositoryMedia(mediaPath, articles) {
   const required = new Map();
   for (const article of articles.values()) {
-    for (const image of article.images) required.set([article.merchantId, article.id, image.name].join('/'), image.sha256);
+    const scope = article.category === 'merchant' ? article.merchantId : article.category;
+    for (const image of article.images) required.set([scope, article.id, image.name].join('/'), image.sha256);
   }
   if (mediaPath) {
-    for (const merchantId of await entries(mediaPath, merchantIdPattern, true)) {
-      const merchantPath = join(mediaPath, merchantId);
-      const ids = await entries(merchantPath, articleIdPattern, true);
-      if (!ids.length) throw new Error('Empty article media directory: ' + merchantId);
+    const scopes = await readdir(mediaPath, { withFileTypes: true });
+    for (const scopeEntry of scopes) {
+      const scope = scopeEntry.name;
+      if (!scopeEntry.isDirectory() || scopeEntry.isSymbolicLink() ||
+          (!merchantIdPattern.test(scope) && !nonMerchantCategories.includes(scope))) {
+        throw new Error('Unexpected article path under ' + mediaPath);
+      }
+      const scopePath = join(mediaPath, scope);
+      const ids = await entries(scopePath, articleIdPattern, true);
+      if (!ids.length) throw new Error('Empty article media directory: ' + scope);
       for (const id of ids) {
-        const path = join(merchantPath, id);
+        const path = join(scopePath, id);
         const names = await entries(path, mediaNamePattern, false);
         if (!names.length) throw new Error('Empty article media directory: ' + id);
         let combinedImageBytes = 0;
         for (const name of names) {
-          const key = [merchantId, id, name].join('/');
+          const key = [scope, id, name].join('/');
           if (!required.has(key)) throw new Error('Orphan article media: ' + key);
           const bytes = await regularBytes(join(path, name), maxImageBytes);
           combinedImageBytes += bytes.length;
@@ -371,6 +420,7 @@ async function validateMerchantReferences(root, articles) {
   const merchants = new Map(catalog.map(merchant => [merchant.id, merchant]));
   const shards = new Map();
   for (const article of articles.values()) {
+    if (article.category !== 'merchant') continue;
     const id = article.merchantId;
     if (!merchants.has(id)) throw new Error('Article references an unknown merchant: ' + id);
     const key = id.slice(-2);
@@ -399,7 +449,7 @@ export async function validateArticleRepository(root) {
     directories(root, ['public', 'article-media'], true)
   ]);
   const articles = await readArticles(dataPath);
-  if (articles.size) await validateMerchantReferences(root, articles);
+  if ([...articles.values()].some(article => article.category === 'merchant')) await validateMerchantReferences(root, articles);
   await validateRepositoryMedia(mediaPath, articles);
   return [...articles.values()].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt) || a.id.localeCompare(b.id));
 }

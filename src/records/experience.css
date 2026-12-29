@@ -228,6 +228,12 @@
 .prosepet section {
   margin: 6px 0;
 }
+.prosepet p + h3 { margin-top: 1.6em; }
+.prosepet p + p { margin-top: 0.9em; }
+.prosepet p a.link { display: inline; overflow-wrap: anywhere; }
+.prosepet sup { line-height: 0; }
+.prosepet a.citation { color: #1559cc; padding: 4px 3px; font-size: 13px; font-weight: 600; }
+.prosepet a.citation:hover, .prosepet a.citation:focus-visible { text-decoration: underline; background: #eaf2ff; }
 @media (max-width: 1080px) {
   .public .nav {
     gap: 12px;

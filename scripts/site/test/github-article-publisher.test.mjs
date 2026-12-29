@@ -179,6 +179,23 @@ async function publish(fetchImpl) {
   return publishArticle({ draft, confirmedMerchantId: merchant.id, baseDir: process.cwd(), fetchImpl });
 }
 
+function categorizedDraft(category, overrides = {}) {
+  return {
+    category,
+    title: '分类发布的文章',
+    summary: '用于验证 GitHub 分类提交路径。',
+    author: '测试作者',
+    sections: [{ heading: '正文', paragraphs: ['验证分类目录和文章列表入口。'] }],
+    ...overrides
+  };
+}
+
+function committedPaths(fake) {
+  const treeCall = fake.calls.find(call => call.method === 'POST' && call.url === apiOrigin + gitPath + '/trees');
+  assert.ok(treeCall, 'publisher creates one Git tree');
+  return JSON.parse(treeCall.body).tree.map(entry => entry.path);
+}
+
 async function withToken(value, callback) {
   const previous = process.env.GH_TOKEN;
   if (value === undefined) delete process.env.GH_TOKEN;
@@ -197,12 +214,13 @@ test('publishes one deterministic article with a non-force single-ref update', a
   assert.equal(receipt.login, 'ArticlePublisher7');
   assert.equal(receipt.commit, publishedCommit);
   assert.match(receipt.article.id, /^[a-f0-9]{32}$/);
+  assert.equal(receipt.article.category, 'merchant');
   assert.equal(receipt.article.merchantId, merchant.id);
   assert.deepEqual(receipt.article.images, []);
   assert.equal(fake.head, publishedCommit);
   const methods = fake.calls.map(call => call.method);
   assert.deepEqual(methods.filter(method => method === 'PATCH'), ['PATCH']);
-  assert.equal(methods.filter(method => method === 'POST').length, 4);
+  assert.equal(methods.filter(method => method === 'POST').length, 3);
   assert.equal(fake.calls.at(-1).url, apiOrigin + gitPath + '/refs/heads/main');
   for (const call of fake.calls) {
     assert.equal(new URL(call.url).origin, apiOrigin);
@@ -268,7 +286,43 @@ test('adds validated article image bytes to the same atomic tree and receipt', a
     sha256: createHash('sha256').update(imageBytes).digest('hex')
   }]);
   assert.equal(fake.calls.filter(call => call.method === 'PATCH').length, 1);
-  assert.equal(fake.calls.filter(call => call.method === 'POST').length, 5);
+  assert.equal(fake.calls.filter(call => call.method === 'POST').length, 4);
+});
+
+test('commits education and consultation articles with media under category paths without merchant lookup', async t => {
+  const baseDir = await mkdtemp(join(tmpdir(), 'cute-publisher-category-'));
+  t.after(() => rm(baseDir, { recursive: true, force: true }));
+  const imageBytes = await sharp({
+    create: { width: 8, height: 8, channels: 3, background: '#739bc2' }
+  }).png().toBuffer();
+  await writeFile(join(baseDir, 'cover.png'), imageBytes);
+
+  for (const category of ['education', 'consultation']) {
+    const fake = fakeGitHub();
+    const receipt = await withToken(opaqueToken, () => publishArticle({
+      draft: categorizedDraft(category, { images: [{ file: 'cover.png', alt: category + ' 配图' }] }),
+      baseDir,
+      fetchImpl: fake.fetchImpl
+    }));
+    assert.equal(receipt.article.category, category);
+    assert.equal(Object.hasOwn(receipt.article, 'merchantId'), false);
+    assert.deepEqual(committedPaths(fake), [
+      `data/articles/${category}/${receipt.article.id}.json`,
+      `public/article-media/${category}/${receipt.article.id}/01.png`
+    ]);
+    assert.equal(fake.calls.some(call => call.method === 'GET' && call.url.startsWith(apiOrigin + gitPath + '/blobs/')), false);
+    assert.equal(fake.calls.filter(call => call.method === 'PATCH').length, 1);
+  }
+});
+
+test('rejects an article with a merchant selector in a non-merchant category before creating blobs', async () => {
+  const fake = fakeGitHub();
+  await withToken(opaqueToken, () => assert.rejects(publishArticle({
+    draft: categorizedDraft('education', { merchant: draft.merchant }),
+    baseDir: process.cwd(),
+    fetchImpl: fake.fetchImpl
+  }), error => error.code === 'invalid_draft'));
+  assert.equal(fake.calls.some(call => call.method === 'POST' || call.method === 'PATCH'), false);
 });
 
 test('uses only the complete current main catalog, merchant detail and collision-free paths before writes', async () => {
@@ -331,13 +385,24 @@ test('rejects ambiguous merchant matches and deterministic article ID reuse befo
   assert.equal(sameId.calls.some(call => call.method === 'POST' || call.method === 'PATCH'), false);
 });
 
-test('handles capability rejection, denied writes, branch races and ambiguous ref outcomes', async () => {
+test('handles capability rejection, denied writes, branch races and ambiguous ref outcomes', async t => {
   const capability = fakeGitHub({ capabilityReject: true });
   await withToken(opaqueToken, () => assert.rejects(publish(capability.fetchImpl), error => error.code === 'github_contents_write'));
   assert.equal(capability.calls.some(call => call.method === 'PATCH'), false);
 
+  const baseDir = await mkdtemp(join(tmpdir(), 'cute-publisher-denied-image-'));
+  t.after(() => rm(baseDir, { recursive: true, force: true }));
+  const imageBytes = await sharp({
+    create: { width: 8, height: 8, channels: 3, background: '#739bc2' }
+  }).png().toBuffer();
+  await writeFile(join(baseDir, 'cover.png'), imageBytes);
   const rejected = fakeGitHub({ rejectAfterFirst: true });
-  await withToken(opaqueToken, () => assert.rejects(publish(rejected.fetchImpl), error => error.code === 'github_policy'));
+  await withToken(opaqueToken, () => assert.rejects(publishArticle({
+    draft: { ...draft, title: '第二个 blob 被拒绝', images: [{ file: 'cover.png', alt: '门诊资料清单' }] },
+    confirmedMerchantId: merchant.id,
+    baseDir,
+    fetchImpl: rejected.fetchImpl
+  }), error => error.code === 'github_policy'));
   assert.equal(rejected.calls.some(call => call.method === 'PATCH'), false);
 
   const raced = fakeGitHub({ racePatch: true });
@@ -358,18 +423,24 @@ test('handles capability rejection, denied writes, branch races and ambiguous re
 });
 
 function publicArticle(article, imageBytes) {
+  const category = article.category ?? (article.merchantId ? 'merchant' : undefined);
+  const scope = category === 'merchant' ? article.merchantId : category;
   const imageTags = article.images.map(image =>
-    '<img src="/article-media/' + article.merchantId + '/' + article.id + '/' + image.name + '">'
+    '<img src="/article-media/' + scope + '/' + article.id + '/' + image.name + '">'
   ).join('');
-  const articleHtml = '<article data-published-article="' + article.id + '" data-merchant-id="' +
-    article.merchantId + '">' + imageTags + '</article>';
+  const categoryAttribute = ' data-article-category="' + category + '"';
+  const merchantAttribute = category === 'merchant' ? ' data-merchant-id="' + article.merchantId + '"' : '';
+  const articleHtml = '<article data-published-article="' + article.id + '"' + categoryAttribute + merchantAttribute + '>' + imageTags + '</article>';
   const merchantHtml = '<a href="/submissions/' + article.id + '" data-published-article="' + article.id + '">Article</a>';
   return async (url, init) => {
     const parsed = new URL(url);
     assert.equal(Object.hasOwn(init.headers, 'Authorization'), false);
     if (parsed.pathname === '/api/release') return response({ commit: publishedCommit });
     if (parsed.pathname === '/submissions/' + article.id) return response(articleHtml, 200, 'text/html');
-    if (parsed.pathname === '/merchants/' + article.merchantId) return response(merchantHtml, 200, 'text/html');
+    if (category === 'merchant' && parsed.pathname === '/merchants/' + article.merchantId) return response(merchantHtml, 200, 'text/html');
+    if (category !== 'merchant' && parsed.pathname === '/submissions' && parsed.searchParams.get('category') === category) {
+      return response(merchantHtml, 200, 'text/html');
+    }
     const image = article.images.find(item => parsed.pathname.endsWith('/' + item.name));
     if (image) return response(imageBytes, 200, 'image/' + image.name.split('.')[1]);
     return response('missing', 404, 'text/plain');
@@ -380,6 +451,7 @@ test('checks exact deployed commit, article, merchant link and image digest anon
   const imageBytes = Buffer.from('known image content');
   const article = {
     id: 'f'.repeat(32),
+    category: 'merchant',
     merchantId: merchant.id,
     images: [{ name: '01.png', alt: '核对资料', sha256: createHash('sha256').update(imageBytes).digest('hex') }]
   };
@@ -400,18 +472,30 @@ test('checks exact deployed commit, article, merchant link and image digest anon
   assert.equal(corrupt.reason, 'image_not_verified');
 });
 
+test('verifies education and consultation detail pages, category listings and image URLs', async () => {
+  const imageBytes = Buffer.from('known category image content');
+  for (const category of ['education', 'consultation']) {
+    const article = {
+      id: category === 'education' ? 'e'.repeat(32) : 'c'.repeat(32),
+      category,
+      images: [{ name: '01.png', alt: '分类文章配图', sha256: createHash('sha256').update(imageBytes).digest('hex') }]
+    };
+    const verified = await verifyServedPublication({
+      origin: 'https://43.142.180.38',
+      commit: publishedCommit,
+      articles: [article],
+      fetchImpl: publicArticle(article, imageBytes)
+    });
+    assert.deepEqual(verified, { ok: true, observedCommit: publishedCommit });
+  }
+});
+
 function publicationStatusFetch({ article, runs = [], deployedCommit, compare = true, failedJobs }) {
   const publicFetch = publicArticle(article, Buffer.from('unused'));
   return async (url, init = {}) => {
     const parsed = new URL(url);
     if (parsed.origin !== apiOrigin) {
       if (parsed.pathname === '/api/release') return response({ commit: deployedCommit });
-      if (parsed.pathname === '/submissions/' + article.id) {
-        return response('<article data-published-article="' + article.id + '" data-merchant-id="' + article.merchantId + '"></article>', 200, 'text/html');
-      }
-      if (parsed.pathname === '/merchants/' + article.merchantId) {
-        return response('<a href="/submissions/' + article.id + '" data-published-article="' + article.id + '"></a>', 200, 'text/html');
-      }
       return publicFetch(url, init);
     }
     if (parsed.pathname === repoPath + '/actions/workflows/deploy.yml/runs') {
@@ -433,7 +517,7 @@ function publicationStatusFetch({ article, runs = [], deployedCommit, compare = 
 const receipt = {
   commit: publishedCommit,
   login: 'ArticlePublisher7',
-  article: { id: 'f'.repeat(32), merchantId: merchant.id, images: [] }
+  article: { id: 'f'.repeat(32), category: 'merchant', merchantId: merchant.id, images: [] }
 };
 
 test('returns pending, failed and success only after matching workflow and deployed surface checks', async () => {

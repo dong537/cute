@@ -3,41 +3,61 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { formatCount, formatDate } from '@/components/display';
-import { listPublishedArticles } from '@/lib/article-submissions';
+import { listPublishedArticles, type ArticleCategory } from '@/lib/article-submissions';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: '投稿文章' };
 
 const pageSize = 20;
 
-function pageHref(page: number) {
-  return page === 1 ? '/submissions' : `/submissions?page=${page}`;
+const categories: { id: ArticleCategory; label: string }[] = [
+  { id: 'merchant', label: '商家文章' },
+  { id: 'education', label: '科普文章' },
+  { id: 'consultation', label: '咨询文章' },
+];
+
+function pageHref(page: number, category?: ArticleCategory) {
+  const query = new URLSearchParams();
+  if (category) query.set('category', category);
+  if (page > 1) query.set('page', String(page));
+  const search = query.toString();
+  return search ? `/submissions?${search}` : '/submissions';
 }
 
 export default async function SubmissionsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string | string[] }>;
+  searchParams: Promise<{ page?: string | string[]; category?: string | string[] }>;
 }) {
-  const requested = (await searchParams).page;
+  const params = await searchParams;
+  const requested = params.page;
+  const categoryParam = params.category;
+  const category = typeof categoryParam === 'string' && categories.some(item => item.id === categoryParam)
+    ? categoryParam as ArticleCategory
+    : undefined;
   const pageNumber = typeof requested === 'string' && /^\d+$/.test(requested) ? Number(requested) : 1;
   const page = Number.isSafeInteger(pageNumber) && pageNumber > 0 ? pageNumber : 1;
-  const { articles, total } = await listPublishedArticles(page, pageSize);
+  const { articles, total } = await listPublishedArticles(page, pageSize, category);
   const pages = Math.max(1, Math.ceil(total / pageSize));
-  if (page > pages) redirect(pageHref(pages));
+  if (page > pages) redirect(pageHref(pages, category));
+  const title = categories.find(item => item.id === category)?.label ?? '投稿文章';
 
   return <div className="page-shell secondary-shell">
     <header className="secondary-heading">
-      <h1>投稿文章</h1>
+      <h1>{title}</h1>
       {total > 0 && <p>共 {formatCount(total)} 篇文章，内容由投稿人提供。</p>}
     </header>
+    <nav className="article-category-nav" aria-label="文章类别">
+      <Link href="/submissions" aria-current={!category ? 'page' : undefined}>全部</Link>
+      {categories.map(item => <Link key={item.id} href={pageHref(1, item.id)} aria-current={category === item.id ? 'page' : undefined}>{item.label}</Link>)}
+    </nav>
     {articles.length > 0 ? <ol className="news-list">
       {articles.map(article => <li key={article.id}>
         <div>
           <p className="eyebrow">
-            {article.author || '未署名'}<span className="dot" /><time dateTime={article.publishedAt}>{formatDate(article.publishedAt)}</time>
+            {categories.find(item => item.id === article.category)?.label}<span className="dot" />{article.author || '未署名'}<span className="dot" /><time dateTime={article.publishedAt}>{formatDate(article.publishedAt)}</time>
           </p>
-          <h2><Link href={`/submissions/${article.id}`}>{article.title}</Link></h2>
+          <h2><Link href={`/submissions/${article.id}`} data-published-article={article.id}>{article.title}</Link></h2>
           <p>{article.summary}</p>
         </div>
       </li>)}
@@ -45,11 +65,11 @@ export default async function SubmissionsPage({
     {pages > 1 && <nav className="pagination" aria-label="投稿文章分页">
       <span>第 {page} / {pages} 页</span>
       <div>
-        {page > 1 && <Link href={pageHref(page - 1)} className="page-arrow" aria-label="上一页">
+        {page > 1 && <Link href={pageHref(page - 1, category)} className="page-arrow" aria-label="上一页">
           <ChevronLeft size={17} aria-hidden="true" />
         </Link>}
         <span className="page-number current" aria-current="page">{page}</span>
-        {page < pages && <Link href={pageHref(page + 1)} className="page-arrow" aria-label="下一页">
+        {page < pages && <Link href={pageHref(page + 1, category)} className="page-arrow" aria-label="下一页">
           <ChevronRight size={17} aria-hidden="true" />
         </Link>}
       </div>
