@@ -6,7 +6,7 @@ import { getConfig, getNews } from '@/lib/directory';
 import { formatCount, formatDate } from '@/components/display';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: '行业资讯索引' };
+export const metadata: Metadata = { title: '行业资讯索引', robots: { index: false, follow: true } };
 export default async function NewsPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   if (getConfig().kind !== 'funeral') notFound();
   const news = await getNews();

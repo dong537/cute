@@ -5,14 +5,17 @@ import { ArrowLeft, ArrowRight, CalendarDays } from 'lucide-react';
 import { getMerchant } from '@/lib/directory';
 import { ArticleClaimSources, ArticleSections, ReviewNotice, SourceList } from '@/components/merchant-parts';
 import { formatDate } from '@/components/display';
+import { robotsMetadata, siteUrl } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
 type Props = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const merchant = await getMerchant((await params).id);
+  const id = (await params).id;
+  const merchant = await getMerchant(id);
   return { title: merchant?.article.title ?? '未找到资料文章', description: merchant?.article.lead,
-    robots: { index: false, follow: true } };
+    alternates: { canonical: siteUrl(`/articles/${encodeURIComponent(id)}`) },
+    robots: robotsMetadata(false) };
 }
 
 export default async function ArticlePage({ params }: Props) {

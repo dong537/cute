@@ -18,13 +18,21 @@ import { records, summarize, hoursStatus } from '@/records/data';
 import { Shell, Logo, url } from '@/records/shared';
 import { Actions, Copy, RecordVisit } from '@/records/client';
 import { Correction } from '@/components/correction';
+import { robotsMetadata, siteUrl } from '@/lib/seo';
 type Props = {
   params: Promise<{ id: string }>;
 };
 export async function generateMetadata({ params }: Props) {
-  const x = (await records()).byId.get((await params).id);
+  const id = (await params).id;
+  const x = (await records()).byId.get(id);
+  const place = x ? [x.city, x.district].filter(Boolean).join(' · ') : '';
   return {
-    title: x ? x.name + ' · 营业时间与公开资料 | 宠医信源' : '档案未收录',
+    title: x ? `${x.name}${place ? `（${place}）` : ''} · 营业时间与公开资料 | 宠医信源` : '档案未收录',
+    description: x
+      ? `${x.name}${place ? `，${place}` : ''}的公开地址、营业时间线索与资料来源。信息可能不完整或过期，就诊前请向机构核实。`
+      : '当前目录没有找到该机构档案。',
+    alternates: { canonical: siteUrl(`/merchants/${encodeURIComponent(id)}`) },
+    robots: robotsMetadata(false),
   };
 }
 function external(href: string, label: string) {

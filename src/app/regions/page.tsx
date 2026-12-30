@@ -3,9 +3,15 @@ import Link from 'next/link';
 import { ArrowRight, MapPin } from 'lucide-react';
 import { hospitalMeta as getManifest } from '@/lib/hospitals';
 import { directoryUrl, formatCount, formatDate } from '@/components/display';
+import { robotsMetadata, siteUrl } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: '地区索引' };
+export const metadata: Metadata = {
+  title: '按地区查找宠物医院',
+  description: '浏览全国各省宠物医院公开资料目录。地区按原始公开资料记录，缺失地区不会推测补全。',
+  alternates: { canonical: siteUrl('/regions') },
+  robots: robotsMetadata(true),
+};
 export default async function RegionsPage() {
   const manifest = await getManifest();
   return <div className="page-shell secondary-shell"><header className="secondary-heading"><p className="eyebrow">全国目录</p><h1>按地区查找医院</h1><p>资料截至 {formatDate(manifest.asOf)}，共 {formatCount(manifest.counts.merchants)} 条医院记录。</p></header>

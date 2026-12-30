@@ -12,7 +12,7 @@ import {Editor} from './editor';
 import './admin.css';
 
 export const dynamic='force-dynamic';
-export const metadata={title:'运营管理 · 宠医信源'};
+export const metadata={title:'运营管理 · 宠医信源',robots:{index:false,follow:false}};
 const menu=[
   ['overview','工作台',LayoutDashboard],['clinics','医院管理',Hospital],
   ['doctors','医生与排班',Stethoscope],['fees','院内收费',ReceiptText],

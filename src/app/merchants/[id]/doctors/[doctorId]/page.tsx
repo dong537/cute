@@ -6,6 +6,7 @@ import { Shell } from '@/records/shared';
 import { doctorPath, publicClinic, roster } from '@/records/visit-model';
 import { days } from '@/prototype/model';
 import { articles } from '@/records/editorial';
+import { robotsMetadata, siteUrl } from '@/lib/seo';
 
 type Params = { id: string; doctorId: string };
 type Props = { params: Promise<Params> };
@@ -21,8 +22,14 @@ async function profile({id, doctorId}: Params) {
 }
 
 export async function generateMetadata({params}: Props) {
-  const {clinic, doctor} = await profile(await params);
-  return { title: doctor.name + ' · 模拟医生档案 | ' + clinic.name };
+  const route = await params;
+  const {clinic, doctor} = await profile(route);
+  return {
+    title: doctor.name + ' · 模拟医生档案 | ' + clinic.name,
+    description: `${clinic.name}的模拟医生资料页。医生身份、从业经历与排班均为演示数据，未由医院提供。`,
+    alternates: { canonical: siteUrl(`/merchants/${encodeURIComponent(route.id)}/doctors/${encodeURIComponent(route.doctorId)}`) },
+    robots: robotsMetadata(false),
+  };
 }
 
 const interests: Record<string,string> = {

@@ -4,9 +4,9 @@ import { redirect } from 'next/navigation';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { formatCount, formatDate } from '@/components/display';
 import { listPublishedArticles, type ArticleCategory } from '@/lib/article-submissions';
+import { robotsMetadata, siteUrl } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: '投稿文章' };
 
 const pageSize = 20;
 
@@ -24,6 +24,42 @@ function pageHref(page: number, category?: ArticleCategory) {
   return search ? `/submissions?${search}` : '/submissions';
 }
 
+function parseCategory(value: string | string[] | undefined): ArticleCategory | undefined {
+  return typeof value === 'string' && categories.some(item => item.id === value)
+    ? value as ArticleCategory
+    : undefined;
+}
+
+function parsePage(value: string | string[] | undefined) {
+  const pageNumber = typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : 1;
+  return Number.isSafeInteger(pageNumber) && pageNumber > 0 ? pageNumber : 1;
+}
+
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string | string[]; category?: string | string[] }>;
+}): Promise<Metadata> {
+  const params = await searchParams;
+  const category = parseCategory(params.category);
+  const page = parsePage(params.page);
+  const { total } = await listPublishedArticles(1, 1, category);
+  const validCategory = params.category === undefined || category !== undefined;
+  const validPage = params.page === undefined || params.page === '1';
+  const validQuery = Object.keys(params).every(key =>
+    key === 'page' || key === 'category' || key.startsWith('utm_') || key === 'gclid' || key === 'fbclid',
+  );
+  const indexable = total > 0 && page === 1 && validCategory && validPage && validQuery;
+  const canonicalPath = category ? `/submissions?category=${category}` : '/submissions';
+  const label = categories.find(item => item.id === category)?.label ?? '投稿文章';
+  return {
+    title: `${label} | 宠医信源`,
+    description: '浏览由投稿人提交并通过格式与资源校验的宠物行业文章。文章内容由投稿人提供，未经本站事实核验。',
+    alternates: { canonical: siteUrl(canonicalPath) },
+    robots: robotsMetadata(indexable),
+  };
+}
+
 export default async function SubmissionsPage({
   searchParams,
 }: {
@@ -32,11 +68,8 @@ export default async function SubmissionsPage({
   const params = await searchParams;
   const requested = params.page;
   const categoryParam = params.category;
-  const category = typeof categoryParam === 'string' && categories.some(item => item.id === categoryParam)
-    ? categoryParam as ArticleCategory
-    : undefined;
-  const pageNumber = typeof requested === 'string' && /^\d+$/.test(requested) ? Number(requested) : 1;
-  const page = Number.isSafeInteger(pageNumber) && pageNumber > 0 ? pageNumber : 1;
+  const category = parseCategory(categoryParam);
+  const page = parsePage(requested);
   const { articles, total } = await listPublishedArticles(page, pageSize, category);
   const pages = Math.max(1, Math.ceil(total / pageSize));
   if (page > pages) redirect(pageHref(pages, category));

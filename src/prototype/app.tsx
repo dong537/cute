@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect, useRef, type ReactNode } from 'react';
 import { useSearchParams } from 'next/navigation';
+import Image from 'next/image';
 import {
   cities,
   departments,
@@ -629,7 +630,15 @@ export default function Prototype({ initial }: { initial: Query }) {
       <>
         <section className="banner">
           <div className="frame hero-content">
-            <img src={(process.env.NEXT_PUBLIC_BASE_PATH || '') + '/hero.png'} alt="" />
+            <Image
+              src="/hero.webp"
+              width={1774}
+              height={887}
+              sizes="(max-width: 660px) 39vw, (max-width: 900px) 42vw, 48vw"
+              alt=""
+              loading="eager"
+              fetchPriority="high"
+            />
             <div className="hero-text">
               <h1>
                 给毛孩子找医院，<em>心里有数</em>

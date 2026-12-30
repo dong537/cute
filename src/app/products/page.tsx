@@ -6,7 +6,7 @@ import { getConfig, getProducts } from '@/lib/directory';
 import { formatCount } from '@/components/display';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: '产品目录' };
+export const metadata: Metadata = { title: '产品目录', robots: { index: false, follow: true } };
 export default async function ProductsPage({ searchParams }: { searchParams: Promise<{ business?: string; page?: string }> }) {
   if (getConfig().kind !== 'funeral') notFound();
   const { business, page: pageInput } = await searchParams; const all = await getProducts();

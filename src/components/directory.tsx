@@ -106,7 +106,7 @@ export default function Directory({
     <div className="directory">
       <section className="hero">
         <div className="wrap hero-in">
-          <img className="scene" src="/hero.png" alt="" />
+          <img className="scene" src="/hero.webp" width="1774" height="887" alt="" />
           <div className="hero-copy">
             <h1>全国宠物医院查询</h1>
             <p>查询医院资料，追溯原始信源</p>

@@ -24,7 +24,24 @@ import { DoctorDirectory } from '@/records/doctor-directory';
 import { Experience } from '@/records/experience';
 import { articles } from '@/records/editorial';
 import { listPublishedArticles } from '@/lib/article-submissions';
+import type { Metadata } from 'next';
+import Image from 'next/image';
+import { robotsMetadata, siteUrl } from '@/lib/seo';
 type Query = Record<string, string>;
+export async function generateMetadata({ searchParams }: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}): Promise<Metadata> {
+  const params = await searchParams;
+  const hasSearchState = Object.keys(params).some(key =>
+    !key.startsWith('utm_') && key !== 'gclid' && key !== 'fbclid',
+  );
+  return {
+    title: '宠医信源 · 全国宠物医院目录',
+    description: '按地区查找宠物医院，查看公开资料、营业时间与原始出处，并核对信息采集时间。',
+    alternates: { canonical: siteUrl('/') },
+    robots: robotsMetadata(!hasSearchState),
+  };
+}
 export default async function Home({
   searchParams,
 }: {
@@ -146,7 +163,15 @@ export default async function Home({
       <>
         <section className="banner">
           <div className="frame hero-content">
-            <img src={(process.env.NEXT_PUBLIC_BASE_PATH || '') + '/hero.png'} alt="" />
+            <Image
+              src="/hero.webp"
+              width={1774}
+              height={887}
+              sizes="(max-width: 660px) 39vw, (max-width: 900px) 42vw, 47vw"
+              alt=""
+              loading="eager"
+              fetchPriority="high"
+            />
             <div className="hero-text">
               <h1>给毛孩子找医院，<em>心里有数</em></h1>
               <p>收录 {formatCount(data.rows.length)} 条医院资料 · 可查看原始信源</p>
