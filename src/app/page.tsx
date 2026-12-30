@@ -60,6 +60,10 @@ export default async function Home({
         ? data.cities.find(([v]) => v === p.city || v === p.city + '市')?.[0] ||
           p.city
         : '';
+  if (page === 'learn' && p.id) {
+    const knowledgeHref = stories.find(story => story.id === p.id)?.href;
+    if (knowledgeHref) redirect(knowledgeHref);
+  }
   if (page === 'guide') {
     const scene = scenes.find(s => s.id === p.scene);
     redirect(url({page:'learn', category:'就诊指南', city, id:scene ? 'guide-'+scene.id : ''}));
@@ -156,7 +160,7 @@ export default async function Home({
         label: '知识科普',
         sub: '养宠与就诊指南',
         icon: BookOpen,
-        path: url({page:'learn', city}),
+        path: '/learn',
       },
     ];
     return (
@@ -212,7 +216,7 @@ export default async function Home({
               <div className="panel">
                 <div className="head">
                   <h2>知识科普</h2>
-                  <Link href={url({page:'learn',city})}>
+                  <Link href="/learn">
                     更多
                     <ChevronRight size={15} />
                   </Link>
@@ -220,7 +224,7 @@ export default async function Home({
                 {stories.slice(0, 4).map((t) => (
                   <Link
                     key={t.id}
-                    href={url({page:'learn', id:t.id, city})}
+                    href={t.href || url({page:'learn', id:t.id, city})}
                     className="price-row"
                   >
                     {t.title}

@@ -13,7 +13,11 @@ export function getSiteOrigin(configuredOrigin = process.env.NEXT_PUBLIC_SITE_UR
 export function siteUrl(path = '/') {
   const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-  return new URL(`${basePath}${normalizedPath}`, getSiteOrigin()).toString();
+  const url = new URL(`${basePath}${normalizedPath}`, getSiteOrigin());
+  const lastSegment = url.pathname.split('/').at(-1) || '';
+  const isFile = /\.[a-z0-9]{1,8}$/i.test(lastSegment);
+  if (basePath && !isFile && !url.pathname.endsWith('/')) url.pathname += '/';
+  return url.toString();
 }
 
 export function siteMetadataBase() {
@@ -73,4 +77,37 @@ export function submissionArticleSchema(
     ));
   }
   return schema;
+}
+
+export function knowledgeArticleSchema(article: {
+  id: string;
+  category: string;
+  title: string;
+  description: string;
+  citations: { title: string; url: string }[];
+}) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: article.title,
+    description: article.description,
+    articleSection: article.category,
+    author: {
+      '@type': 'Organization',
+      name: '宠医信源编辑整理',
+      url: siteUrl('/methodology'),
+    },
+    publisher: {
+      '@type': 'Organization',
+      name: '宠医信源',
+      url: siteUrl('/'),
+    },
+    mainEntityOfPage: siteUrl(`/learn/${encodeURIComponent(article.id)}`),
+    inLanguage: 'zh-CN',
+    citation: article.citations.map(citation => ({
+      '@type': 'CreativeWork',
+      name: citation.title,
+      url: citation.url,
+    })),
+  };
 }

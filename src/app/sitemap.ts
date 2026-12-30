@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next';
 import { getPublicMedicalSources } from '@/lib/medical-sources';
 import { listPublishedArticles, type ArticleCategory } from '@/lib/article-submissions';
 import { siteUrl } from '@/lib/seo';
+import { knowledgeArticlePath, knowledgeArticles } from '@/records/knowledge';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,7 +21,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: siteUrl('/') },
     { url: siteUrl('/regions') },
     { url: siteUrl('/methodology') },
+    { url: siteUrl('/learn') },
   );
+  results.push(...knowledgeArticles.map(article => ({
+    url: siteUrl(knowledgeArticlePath(article.id)),
+  })));
   if (all.total > 0) results.push({ url: siteUrl('/submissions') });
   categories.forEach((category, index) => {
     if (categoryResults[index].total > 0) {

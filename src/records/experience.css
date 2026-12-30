@@ -234,6 +234,7 @@
 .prosepet sup { line-height: 0; }
 .prosepet a.citation { color: #1559cc; padding: 4px 3px; font-size: 13px; font-weight: 600; }
 .prosepet a.citation:hover, .prosepet a.citation:focus-visible { text-decoration: underline; background: #eaf2ff; }
+.knowledge-article-heading { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 12px 16px; }
 @media (max-width: 1080px) {
   .public .nav {
     gap: 12px;

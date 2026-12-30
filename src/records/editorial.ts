@@ -1,8 +1,8 @@
 import {readFileSync, writeFileSync, renameSync} from 'node:fs';
 import {stories} from './learn-data';
-import knowledgeArticles from './knowledge-articles.json';
+import { knowledgeArticlePath, knowledgeArticles } from './knowledge';
 
-export type Story = typeof stories[number];
+export type Story = typeof stories[number] & { href?: string };
 export type ClinicEdit = {
   info?: {name:string;address:string;province:string;city:string;district:string;hours:string[]};
   doctors?: Record<string,{name:string;years:number;days:number[];slot:string}>;
@@ -33,10 +33,12 @@ export function commit(next:Changes, action:string,label:string,path:string) {
   renameSync(file+'.tmp',file);
   return true;
 }
-export function articles(edits=changes(), includeDrafts=false) {
+export function articles(edits=changes(), includeDrafts=false): Story[] {
   return [
     ...Object.values(edits.articles).filter(x=>includeDrafts||!x.draft).map(x=>x.story).reverse(),
-    ...knowledgeArticles.filter(s=>!edits.articles[s.id]),
+    ...knowledgeArticles
+      .filter(s=>!edits.articles[s.id])
+      .map(s=>({...s,href:knowledgeArticlePath(s.id)})),
     ...stories.filter(s=>!edits.articles[s.id]),
   ];
 }

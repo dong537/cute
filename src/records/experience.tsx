@@ -20,6 +20,11 @@ import { RelatedClinics } from './article-resources';
 import type { ArticleLinks } from './related';
 import { sections, stories } from './learn-data';
 type Params = Record<string, string>;
+type StoryEntry = Pick<typeof stories[number], 'id' | 'category' | 'title' | 'tag' | 'paragraphs' | 'date'> & {
+  href?: string;
+  source?: string;
+  heat?: number;
+};
 type State = {
   saved: number[];
   books: string[];
@@ -93,7 +98,7 @@ function SearchBox({
     </div>
   );
 }
-export function Experience({ p, related, entries = stories }: { p: Params; entries?:typeof stories; related?: ArticleLinks }) {
+export function Experience({ p, related, entries = stories, standalone = false }: { p: Params; entries?:StoryEntry[]; related?: ArticleLinks; standalone?: boolean }) {
   const s = decode(useSyncExternalStore(subscribe, read, () => null));
   const page = p.page;
   if (page === 'mine')
@@ -122,9 +127,10 @@ export function Experience({ p, related, entries = stories }: { p: Params; entri
         <h2>医院收藏与浏览历史</h2>
       </div>
     );
-  return <Learn stories={entries} p={p} s={s} related={related} />;
+  return <Learn stories={entries} p={p} s={s} related={related} standalone={standalone} />;
 }
-function LongArticle({ paragraphs }: { paragraphs: string[] }) {
+function LongArticle({ paragraphs, headingLevel = 3 }: { paragraphs: string[]; headingLevel?: 2 | 3 }) {
+  const Heading = headingLevel === 2 ? 'h2' : 'h3';
   const sourceLine = /^\[(\d+)\] (.+) (https:\/\/\S+)$/;
   const references = new Map<string, { title: string; url: string }>();
   for (const line of paragraphs.join('\n').split(/\r?\n/)) {
@@ -143,7 +149,7 @@ function LongArticle({ paragraphs }: { paragraphs: string[] }) {
     {paragraphs.slice(1).map((text, index) => (
       <section key={index}>
         {text.split(/\r?\n\s*\n/).map((block, i) => {
-          if (block.startsWith('## ')) return <h3 key={i}>{block.slice(3)}</h3>;
+          if (block.startsWith('## ')) return <Heading key={i}>{block.slice(3)}</Heading>;
           const source = block.match(sourceLine);
           if (source) return <p key={i}><a className="link" href={source[3]} target="_blank" rel="noopener noreferrer">[{source[1]}] {source[2]} ↗</a></p>;
           return <p key={i}>{cite(block)}</p>;
@@ -152,7 +158,7 @@ function LongArticle({ paragraphs }: { paragraphs: string[] }) {
     ))}
   </>;
 }
-function Learn({ p, s, related, stories }: { stories:typeof import("./learn-data").stories; p: Params; s: State; related?: ArticleLinks }) {
+function Learn({ p, s, related, stories, standalone }: { stories:StoryEntry[]; p: Params; s: State; related?: ArticleLinks; standalone: boolean }) {
   const [q, search] = useState(p.q || '');
   const article = stories.find((t) => t.id === p.id);
   const guide = scenes.find(s => 'guide-'+s.id === article?.id);
@@ -188,7 +194,7 @@ function Learn({ p, s, related, stories }: { stories:typeof import("./learn-data
     );
   }
   function list(hot: boolean) {
-    const rows = hot ? [...results].sort((a, b) => b.heat - a.heat) : results;
+    const rows = hot ? [...results].sort((a, b) => (b.heat ?? 0) - (a.heat ?? 0)) : results;
     return (
       <section className="panel reading">
         <div className="head">
@@ -206,7 +212,7 @@ function Learn({ p, s, related, stories }: { stories:typeof import("./learn-data
           )}
         </div>
         {rows.slice(0, p.view ? rows.length : 10).map((t, i) => (
-          <Link key={t.id} href={link({ id: t.id })} className="story">
+          <Link key={t.id} href={t.href || link({ id: t.id })} className="story">
             {hot && <b>{i + 1}</b>}
             <span>{t.title}</span>
             <small>{t.tag}</small>
@@ -219,7 +225,7 @@ function Learn({ p, s, related, stories }: { stories:typeof import("./learn-data
   if (article)
     return (
       <div className="stack">
-        <Link className="link" href={link()}>
+        <Link className="link" href={standalone ? '/learn' : link()}>
           ← 返回科普列表
         </Link>
         <div className="columns">
@@ -231,10 +237,14 @@ function Learn({ p, s, related, stories }: { stories:typeof import("./learn-data
               </span>
               {star(article.id)}
             </div>
-            <h2>{article.title}</h2>
-            <small>宠医信源编辑整理 · {article.date}</small>
+            {standalone ? <h1>{article.title}</h1> : <h2>{article.title}</h2>}
+            <small>宠医信源编辑整理{standalone ? '' : ` · ${article.date}`}</small>
+            {standalone && <p className="soft">
+              本文依据所列公开资料整理，仅供一般知识参考。具体健康问题请向执业兽医咨询。{' '}
+              <Link className="link" href="/methodology">查看资料来源与整理方法</Link>
+            </p>}
             {guide?.id === 'emergency' && <div className="sim-bar">模拟排班不能确认今晚是否有医生值班。请直接联系医院核实，无需等清单勾完再出发。</div>}
-            {article.paragraphs[1]?.startsWith('## ') ? <LongArticle paragraphs={article.paragraphs} /> : article.paragraphs.map((t, i) => (
+            {article.paragraphs[1]?.startsWith('## ') ? <LongArticle paragraphs={article.paragraphs} headingLevel={standalone ? 2 : 3} /> : article.paragraphs.map((t, i) => (
               <section key={i}>
                 <h3>{['先看重点', '留意细节', '下一步怎么做'][i]}</h3>
                 <p>{t}</p>
@@ -266,7 +276,7 @@ function Learn({ p, s, related, stories }: { stories:typeof import("./learn-data
                 (t) => guide ? guide.articles.includes(t.id) : t.category === article.category && t.id !== article.id,
               )
               .map((t) => (
-                <Link key={t.id} className="neighbor" href={link({ id: t.id })}>
+                <Link key={t.id} className="neighbor" href={t.href || link({ id: t.id })}>
                   {t.title}
                 </Link>
               ))}

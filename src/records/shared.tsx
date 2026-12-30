@@ -49,7 +49,7 @@ export async function Shell({
                 aria-current={page===k?'page':undefined}
                 className={page === k ? 'current' : ''}
                 key={k}
-                href={k === 'home' ? '/' : url({ page: k, city })}
+                href={k === 'home' ? '/' : k === 'learn' ? '/learn' : url({ page: k, city })}
               >
                 {t}
               </Link>
