@@ -7,5 +7,11 @@ const config: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   turbopack: { root: process.cwd() },
+  async rewrites() {
+    return [{
+      source: '/sitemap-:group(pages|merchants|articles|submissions)-:page(\\d+).xml',
+      destination: '/sitemaps/:group/:page.xml',
+    }];
+  },
 };
 export default config;

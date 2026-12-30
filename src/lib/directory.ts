@@ -17,17 +17,18 @@ export const getManifest=cache(async()=>{
   if(value.kind!==siteConfig.kind||!Number.isSafeInteger(value.counts.merchants))throw new Error('Published data manifest does not match this site');
   return value;
 });
-let catalogPromise:Promise<CatalogItem[]>|undefined;
-export function getCatalog(){return catalogPromise??=readJson<CatalogItem[]>('catalog.json.gz').then(async rows=>{
+let catalogPromise:Promise<{rows:CatalogItem[];ids:Set<string>}>|undefined;
+function getCatalogIndex(){return catalogPromise??=readJson<CatalogItem[]>('catalog.json.gz').then(async rows=>{
   const manifest=await getManifest();
   if(rows.length!==manifest.counts.merchants)throw new Error('Published catalog count mismatch');
-  return rows;
+  return {rows,ids:new Set(rows.map(row=>row.id))};
 }).catch(error=>{catalogPromise=undefined;throw error;});}
+export async function getCatalog(){return (await getCatalogIndex()).rows;}
 export async function searchMerchants(input:SearchQuery={}) {return filterCatalog(await getCatalog(),input);}
 const shards=new Map<string,Promise<Record<string,Merchant>>>();
-export async function getMerchant(id:string):Promise<Merchant|null> {
+export const getMerchant=cache(async (id:string):Promise<Merchant|null>=>{
   if(!validMerchantId(id))return null;
-  if(!(await getCatalog()).some(row=>row.id===id))return null;
+  if(!(await getCatalogIndex()).ids.has(id))return null;
   const key=id.slice(-2);
   if(!shards.has(key)) {
     if(shards.size>=8)shards.delete(shards.keys().next().value!);
@@ -35,6 +36,6 @@ export async function getMerchant(id:string):Promise<Merchant|null> {
   }
   const row=(await shards.get(key)!)[id];
   return row??null;
-}
+});
 export const getProducts=cache(()=>readJson<Product[]>('products.json.gz'));
 export const getNews=cache(()=>readJson<News[]>('news.json.gz'));

@@ -1,95 +1,207 @@
 async page => {
-  const results = [];
+  // Open the application's home page first. Use ?smoke-site-origin=https://example.com to override the expected canonical origin.
+  const startUrl = new URL(page.url());
+  const appOrigin = startUrl.origin;
+  const siteOrigin = new URL(startUrl.searchParams.get('smoke-site-origin') || 'https://43.142.180.38').origin;
+  const basePath = startUrl.pathname.replace(/\/$/, '');
+  const checks = [];
   const runtimeErrors = [];
+  const viewports = [320, 375, 768, 1024, 1440];
   page.on('pageerror', error => runtimeErrors.push(error.message));
-  function check(value, message) { if (!value) throw new Error(message); }
-  for (const site of [{kind:'pet',port:3000,count:'100,907'}, {kind:'funeral',port:3001,count:'2,191'}]) {
-    const base = 'http://127.0.0.1:' + site.port;
-    await page.setViewportSize({width:1440,height:1000});
-    const response = await page.goto(base);
-    check(response.status() === 200, 'Home must return 200');
-    check((await page.locator('.snapshot-note').innerText()).includes(site.count), 'Real merchant count must render');
-    check(await page.locator('.merchant-row').count() === 20, 'First page must contain 20 records');
-    check((await page.locator('meta[name="robots"]').getAttribute('content')).includes('noindex'), 'Unreviewed site must stay noindex');
-    await page.keyboard.press('Tab');
-    check((await page.locator(':focus').innerText()).includes('跳到主要内容'), 'Keyboard skip link must be first');
-    await page.evaluate(() => { document.activeElement.blur(); window.scrollTo(0,0); });
-    const firstLink = page.locator('.merchant-row h3 a').first();
-    const detailPath = await firstLink.getAttribute('href');
-    const name = await firstLink.innerText();
-    for (const width of [320,375,768,1024,1440]) {
-      await page.setViewportSize({width,height:900});
-      const bounds = await page.evaluate(() => ({width:innerWidth,scroll:document.documentElement.scrollWidth}));
-      check(bounds.scroll <= bounds.width + 1, site.kind + ' home overflow ' + width);
-    }
-    await page.setViewportSize({width:375,height:900});
-    await page.evaluate(() => window.scrollTo(0,0));
-    await page.screenshot({path:'output/playwright/' + site.kind + '-home-mobile-final.png'});
-    await page.setViewportSize({width:1440,height:1000});
-    await page.evaluate(() => window.scrollTo(0,0));
-    await page.screenshot({path:'output/playwright/' + site.kind + '-home-desktop-final.png'});
-    const form = page.getByRole('search', {name:'商家检索'});
-    await form.getByRole('searchbox').fill(site.kind === 'pet' ? '宠物' : '陵园');
-    await form.getByLabel('地区', {exact:true}).selectOption(site.kind === 'pet' ? '四川省' : '辽宁省');
-    await form.getByRole('button', {name:'查找商家'}).click();
-    await page.waitForURL(url => url.searchParams.has('province'));
-    check(new URL(page.url()).searchParams.has('province'), 'Filter must be represented in URL');
-    check(await page.locator('.merchant-row').count() > 0, 'Combined search must produce real results');
-    if (await page.getByRole('link', {name:'下一页',exact:true}).count()) {
-      await page.getByRole('link', {name:'下一页',exact:true}).click();
-      await page.waitForURL(url => url.searchParams.get('page') === '2');
-      check(new URL(page.url()).searchParams.get('page') === '2', 'Pagination must retain filter');
-      check(new URL(page.url()).searchParams.has('q'), 'Pagination must retain query');
-    }
-    await page.goto(base + detailPath);
-    check((await page.getByRole('heading',{level:1}).innerText()) === name, 'Detail identity must match list');
-    check(await page.locator('.source-list a').count() > 0, 'Detail must expose real sources');
-    await page.getByRole('link',{name:'阅读资料文章',exact:true}).click();
-    await page.waitForURL(url => url.pathname.startsWith('/articles/'));
-    await page.getByRole('heading',{name:'文中事实与对应出处',exact:true}).waitFor({state:'visible'});
-    check(page.url().includes('/articles/'), 'Every merchant must have article route');
-    check(await page.getByRole('heading',{name:'联系前核对事项',exact:true}).count() === 1, 'Article must include contact checklist');
-    check(await page.getByRole('heading',{name:'文中事实与对应出处',exact:true}).count() === 1, 'Article must expose field-level evidence');
-    check(await page.locator('.claim-list > div').count() > 0, 'Article must contain merchant-specific facts');
-    for (const width of [320,375,768,1024,1440]) {
-      await page.setViewportSize({width,height:900});
-      const bounds = await page.evaluate(() => ({width:innerWidth,scroll:document.documentElement.scrollWidth}));
-      check(bounds.scroll <= bounds.width + 1, site.kind + ' article overflow ' + width);
-    }
-    await page.setViewportSize({width:375,height:900});
-    await page.evaluate(() => window.scrollTo(0,0));
-    await page.screenshot({path:'output/playwright/' + site.kind + '-article-mobile-final.png'});
-    await page.setViewportSize({width:1440,height:1000});
-    await page.evaluate(() => window.scrollTo(0,0));
-    await page.screenshot({path:'output/playwright/' + site.kind + '-article-desktop-final.png'});
-    await page.evaluate(() => { document.documentElement.style.zoom = '2'; });
-    const enlarged = await page.evaluate(() => ({width:innerWidth,scroll:document.documentElement.scrollWidth}));
-    check(enlarged.scroll <= enlarged.width + 1, site.kind + ' 200% rendering overflow');
-    await page.screenshot({path:'output/playwright/' + site.kind + '-article-200percent-final.png'});
-    await page.evaluate(() => { document.documentElement.style.zoom = ''; });
-    await page.goto(base + '/?q=__no_such_merchant_20261129__');
-    check(await page.getByRole('heading',{name:'没有找到匹配的商家',exact:true}).count() === 1, 'No-result recovery must render');
-    const missing = await page.goto(base + '/merchants/not-a-valid-id');
-    check(missing.status() === 404, 'Malformed merchant must return 404');
-    const absent = await page.goto(base + '/merchants/' + site.kind + '_' + '0'.repeat(24));
-    check(absent.status() === 404, 'Unknown valid ID must return 404');
-    for (const route of ['/regions','/methodology']) check((await page.goto(base + route)).status() === 200, 'Route failed ' + route);
-    if (site.kind === 'funeral') {
-      await page.goto(base + '/products');
-      check(await page.locator('.product-row').count() === 24, 'Products must paginate 24 records');
-      await page.getByRole('link',{name:'下一页产品',exact:true}).click();
-      await page.waitForURL(url => url.searchParams.get('page') === '2');
-      check(new URL(page.url()).searchParams.get('page') === '2', 'Product pagination failed');
-      await page.goto(base + '/news');
-      check(await page.locator('.news-list > li').count() === 30, 'News must paginate 30 records');
-      const source = await page.locator('.news-list h2 a').first().getAttribute('href');
-      check(!source.includes('category-'), 'News title must link to article, not discovery list');
-      await page.setViewportSize({width:375,height:900});
-      check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'News mobile overflow');
-      await page.screenshot({path:'output/playwright/funeral-news-mobile-final.png'});
-    }
-    results.push({kind:site.kind,passed:true,merchantCount:site.count,viewports:[320,375,768,1024,1440],zoomCheck:'CSS 200% rendering',detailPath});
+
+  function check(value, message) {
+    if (!value) throw new Error(message);
   }
+
+  function routeUrl(path, origin = appOrigin) {
+    const url = new URL(basePath + path, origin);
+    if (basePath && !/(?:\/|\.[a-z0-9]{1,8})$/i.test(url.pathname)) url.pathname += '/';
+    return url.href;
+  }
+
+  function routePath(href) {
+    const url = new URL(href, appOrigin);
+    const path = url.pathname.slice(basePath.length).replace(/\/$/, '') || '/';
+    return path + url.search;
+  }
+
+  function normalizedUrl(href) {
+    return new URL(href).href.replace(/%[0-9a-f]{2}/gi, escape => escape.toUpperCase());
+  }
+
+  async function inspect(path, { canonical = path, indexable = true } = {}) {
+    // Request HTML from the server independently of the interactive browser navigation.
+    const response = await page.request.get(routeUrl(path), { headers: { 'User-Agent': 'Twitterbot/1.0' } });
+    check(response.status() === 200, `${path}: expected HTTP 200, received ${response.status()}`);
+    check(response.headers()['content-type']?.includes('text/html'), `${path}: expected HTML`);
+    const metadata = await page.evaluate(html => {
+      const document = new DOMParser().parseFromString(html, 'text/html');
+      return {
+        title: document.title.trim(),
+        description: document.head.querySelector('meta[name="description"]')?.content.trim(),
+        headings: [...document.body.querySelectorAll('h1')].map(heading => heading.textContent.trim()),
+        canonicals: [...document.head.querySelectorAll('link[rel="canonical"]')].map(link => link.getAttribute('href')),
+        robots: [...document.head.querySelectorAll('meta[name="robots"]')].map(tag => tag.content),
+        schemas: [...document.querySelectorAll('script[type="application/ld+json"]')].map(script => JSON.parse(script.textContent)),
+        firstProvince: document.querySelector('.region-grid a.region-link')?.getAttribute('href'),
+        firstPost: document.querySelector('a[data-published-article]')?.getAttribute('href'),
+        firstKnowledgeArticle: document.querySelector('.knowledge-list h2 a')?.getAttribute('href'),
+      };
+    }, await response.text());
+    const noindex = /(?:^|[\s,])noindex(?:$|[\s,])/i;
+    check(metadata.title && metadata.description, `${path}: missing HTML title or description`);
+    check(metadata.headings.length === 1 && metadata.headings[0], `${path}: expected one server-rendered H1`);
+    check(metadata.canonicals.length === 1 && normalizedUrl(metadata.canonicals[0]) === normalizedUrl(routeUrl(canonical, siteOrigin)),
+      `${path}: unexpected canonical ${metadata.canonicals.join(', ')}`);
+    check(metadata.robots.length === 1 && noindex.test(metadata.robots[0]) === !indexable,
+      `${path}: unexpected robots directive ${metadata.robots.join(', ')}`);
+    check(!indexable || !noindex.test(response.headers()['x-robots-tag'] || ''), `${path}: HTTP robots header blocks indexing`);
+    checks.push({ path, indexable });
+    return metadata;
+  }
+
+  function checkSchema(metadata, type, predicate) {
+    check(metadata.schemas.some(schema => schema['@context'] === 'https://schema.org' && schema['@type'] === type && predicate(schema)),
+      `${metadata.canonicals[0]}: missing or inconsistent ${type} schema`);
+  }
+
+  async function sitemap(path, type) {
+    const response = await page.request.get(routeUrl(path));
+    check(response.status() === 200, `${path}: sitemap request failed`);
+    const entries = await page.evaluate(({ xml, type }) => {
+      const document = new DOMParser().parseFromString(xml, 'application/xml');
+      if (document.documentElement.localName !== type) return null;
+      return [...document.getElementsByTagName('loc')].map(location => location.textContent.trim());
+    }, { xml: await response.text(), type });
+    check(entries?.length && entries.length <= 50_000, `${path}: invalid or empty ${type}`);
+    const urls = entries.map(normalizedUrl);
+    check(new Set(urls).size === urls.length, `${path}: duplicate URL entries`);
+    check(urls.every(url => new URL(url).origin === siteOrigin), `${path}: URL outside canonical origin`);
+    return urls;
+  }
+
+  async function checkViewports(path) {
+    for (const width of viewports) {
+      await page.setViewportSize({ width, height: 900 });
+      const fits = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
+      check(fits, `${path}: horizontal overflow at ${width}px`);
+    }
+  }
+
+  const home = await inspect('/');
+  checkSchema(home, 'WebSite', schema => schema.url === routeUrl('/', siteOrigin) && schema.inLanguage === 'zh-CN');
+  await inspect('/?utm_source=smoke', { canonical: '/' });
+  const regions = await inspect('/regions');
+  check(regions.firstProvince, 'Regions index must link to a named province');
+  const provincePath = routePath(regions.firstProvince);
+  const province = await inspect(provincePath);
+  const provinceCanonical = normalizedUrl(routeUrl(provincePath, siteOrigin));
+  const provinceName = decodeURIComponent(provincePath.split('/').at(-1));
+  check(/\p{Script=Han}/u.test(provinceName) && province.headings[0].includes(provinceName),
+    'Encoded province URL must render its matching Chinese name');
+  checkSchema(province, 'BreadcrumbList', schema => normalizedUrl(schema.itemListElement?.at(-1)?.item) === provinceCanonical);
+  checkSchema(province, 'CollectionPage', schema => normalizedUrl(schema.url) === provinceCanonical && schema.mainEntity?.numberOfItems > 0);
+  await inspect('/methodology');
+
+  const learning = await inspect('/learn');
+  check(learning.firstKnowledgeArticle, 'Knowledge index must include a real article link');
+  const knowledgePath = routePath(learning.firstKnowledgeArticle);
+  checkSchema(learning, 'CollectionPage', schema => schema.url === routeUrl('/learn', siteOrigin) &&
+    schema.mainEntity?.itemListElement?.some(item => item.url === routeUrl(knowledgePath, siteOrigin)));
+  const knowledgeArticle = await inspect(knowledgePath);
+  checkSchema(knowledgeArticle, 'Article', schema => schema.headline === knowledgeArticle.headings[0] &&
+    schema.mainEntityOfPage === routeUrl(knowledgePath, siteOrigin) && schema.citation?.length > 0);
+  checkSchema(knowledgeArticle, 'BreadcrumbList', schema => schema.itemListElement?.at(-1)?.item === routeUrl(knowledgePath, siteOrigin));
+
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  const response = await page.goto(routeUrl('/'));
+  check(response?.status() === 200, 'Home browser navigation failed');
+  await checkViewports('/');
+  const firstLink = page.locator('.hcard a.title').first();
+  const merchantPath = routePath(await firstLink.getAttribute('href'));
+  const merchantName = (await firstLink.innerText()).trim();
+  const homeSearch = page.locator('.banner form');
+  await homeSearch.getByRole('searchbox', { name: '找医院' }).fill('宠物');
+  await homeSearch.getByRole('button', { name: '搜索' }).click();
+  await page.waitForURL(url => url.searchParams.get('page') === 'hospitals' && url.searchParams.get('q') === '宠物');
+  check(await page.locator('.cards .hcard').count() > 0, 'Hospital search must return results');
+  await page.getByRole('group', { name: '省份', exact: true }).getByRole('link', { name: '四川', exact: true }).click();
+  await page.waitForURL(url => url.searchParams.get('province') === '四川省');
+  check(new URL(page.url()).searchParams.get('q') === '宠物', 'Province filter must retain the keyword');
+  await page.getByRole('link', { name: '下一页', exact: true }).click();
+  await page.waitForURL(url => url.searchParams.get('n') === '2');
+  const filterPath = routePath(page.url());
+  const filters = new URL(page.url()).searchParams;
+  check(filters.get('province') === '四川省' && filters.get('q') === '宠物', 'Pagination must retain both filters');
+  await inspect(filterPath, { canonical: '/', indexable: true });
+
+  const merchant = await inspect(merchantPath);
+  check(merchant.headings[0] === merchantName, 'Merchant detail must match the linked card');
+  checkSchema(merchant, 'BreadcrumbList', schema => schema.itemListElement?.at(-1)?.item === routeUrl(merchantPath, siteOrigin));
+  await page.goto(routeUrl(merchantPath));
+  check(await page.locator('#sources a').count() > 0, 'Merchant detail must expose an original source');
+  const doctorLink = page.locator('a.roster-row').first();
+  const doctorPath = routePath(await doctorLink.getAttribute('href'));
+  await inspect(doctorPath, { indexable: true });
+
+  const articlePath = merchantPath.replace('/merchants/', '/articles/');
+  const article = await inspect(articlePath);
+  checkSchema(article, 'Article', schema => schema.headline === article.headings[0] &&
+    schema.mainEntityOfPage === routeUrl(articlePath, siteOrigin) && schema.citation?.length > 0);
+  await page.goto(routeUrl(articlePath));
+  check(await page.locator('.claim-list > div').count() > 0, 'Merchant article must expose sourced claims');
+  await checkViewports(articlePath);
+  await page.evaluate(() => { document.documentElement.style.zoom = '2'; });
+  check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Article overflows at CSS 200% zoom');
+
+  const noResults = '/?page=hospitals&q=__no_such_merchant_smoke__';
+  await page.goto(routeUrl(noResults));
+  check(await page.getByRole('heading', { name: '没有匹配的医院', exact: true }).count() === 1, 'No-result recovery must render');
+  for (const path of ['/merchants/not-a-valid-id', '/merchants/pet_' + '0'.repeat(24)]) {
+    check((await page.request.get(routeUrl(path))).status() === 404, `${path}: missing merchant must return 404`);
+  }
+
+  const submissions = await inspect('/submissions');
+  await inspect('/medical-sources');
+  await inspect('/demo');
+  if (submissions.firstPost) {
+    const path = routePath(submissions.firstPost);
+    const submission = await inspect(path);
+    checkSchema(submission, 'Article', schema => schema.headline === submission.headings[0] &&
+      schema.mainEntityOfPage === routeUrl(path, siteOrigin));
+  }
+
+  const robots = await page.request.get(routeUrl('/robots.txt'));
+  check(robots.status() === 200, 'robots.txt must return HTTP 200');
+  const directives = (await robots.text()).split(/\r?\n/);
+  check(directives.some(line => line.trim() === 'Sitemap: ' + routeUrl('/sitemap.xml', siteOrigin)), 'robots.txt must advertise the canonical sitemap');
+  check(directives.some(line => /^Disallow:\s*\/admin\s*$/i.test(line)), 'robots.txt must exclude the admin route');
+  const index = await sitemap('/sitemap.xml', 'sitemapindex');
+  for (const kind of ['pages', 'merchants', 'articles']) {
+    const path = `/sitemap-${kind}-1.xml`;
+    check(index.includes(routeUrl(path, siteOrigin)), `${kind}: first sitemap must appear in the index`);
+    const entries = await sitemap(path, 'urlset');
+    if (kind === 'pages') {
+      for (const route of ['/', '/demo', '/regions', provincePath, '/methodology', '/learn', '/submissions', '/medical-sources', knowledgePath]) {
+        check(entries.includes(normalizedUrl(routeUrl(route, siteOrigin))), `${route}: public template missing from pages sitemap`);
+      }
+      for (const route of ['/submissions?category=merchant', '/submissions?category=education', '/submissions?category=consultation']) {
+        check(entries.includes(normalizedUrl(routeUrl(route, siteOrigin))), `${route}: public article category missing from pages sitemap`);
+      }
+      check(!entries.includes(routeUrl(filterPath, siteOrigin)), 'Filtered search must stay out of the sitemap');
+    } else {
+      check(entries.every(url => new RegExp(`^/${kind}/pet_[a-f0-9]{24}$`).test(routePath(url))),
+        `${path}: unexpected ${kind} URL`);
+      await inspect(routePath(entries[0]));
+    }
+  }
+  const submissionsSitemap = '/sitemap-submissions-1.xml';
+  if (submissions.firstPost) {
+    check(index.includes(routeUrl(submissionsSitemap, siteOrigin)), 'Published submissions sitemap must appear in the index');
+    check((await sitemap(submissionsSitemap, 'urlset')).includes(routeUrl(routePath(submissions.firstPost), siteOrigin)),
+      'Published submission must appear in its sitemap');
+  }
+
   check(runtimeErrors.length === 0, JSON.stringify(runtimeErrors));
-  return {results,runtimeErrors};
+  return { checks, viewports, zoomCheck: 'CSS 200% rendering', sitemapCount: index.length, runtimeErrors };
 }

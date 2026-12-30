@@ -1,18 +1,17 @@
 import type { Metadata } from 'next';
 import { ArrowUpRight, Database, ExternalLink } from 'lucide-react';
 import { getPublicMedicalSources } from '@/lib/medical-sources';
-import { robotsMetadata, siteUrl } from '@/lib/seo';
+import { pageMetadata } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
 
-export async function generateMetadata(): Promise<Metadata> {
-  const hasVerifiedSources = (await getPublicMedicalSources()).length > 0;
-  return {
-    title: '宠物医疗信源与许可信息',
+export function generateMetadata(): Metadata {
+  return pageMetadata({
+    title: '宠物医疗信源与许可信息 | 宠医信源',
     description: '查看已核验可公开的宠物医疗资料来源、许可依据和公开范围。',
-    alternates: { canonical: siteUrl('/medical-sources') },
-    robots: robotsMetadata(hasVerifiedSources),
-  };
+    path: '/medical-sources',
+    indexable: true,
+  });
 }
 
 export default async function MedicalSourcesPage() {

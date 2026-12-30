@@ -4,7 +4,8 @@ import { redirect } from 'next/navigation';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { formatCount, formatDate } from '@/components/display';
 import { listPublishedArticles, type ArticleCategory } from '@/lib/article-submissions';
-import { robotsMetadata, siteUrl } from '@/lib/seo';
+import { JsonLd } from '@/components/json-ld';
+import { breadcrumbSchema, collectionPageSchema, pageMetadata } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
 
@@ -43,21 +44,22 @@ export async function generateMetadata({
   const params = await searchParams;
   const category = parseCategory(params.category);
   const page = parsePage(params.page);
-  const { total } = await listPublishedArticles(1, 1, category);
   const validCategory = params.category === undefined || category !== undefined;
-  const validPage = params.page === undefined || params.page === '1';
+  const validPage = params.page === undefined || (
+    typeof params.page === 'string' && /^\d+$/.test(params.page) && Number(params.page) > 0
+  );
   const validQuery = Object.keys(params).every(key =>
     key === 'page' || key === 'category' || key.startsWith('utm_') || key === 'gclid' || key === 'fbclid',
   );
-  const indexable = total > 0 && page === 1 && validCategory && validPage && validQuery;
-  const canonicalPath = category ? `/submissions?category=${category}` : '/submissions';
+  const indexable = validCategory && validPage && validQuery;
+  const canonicalPath = pageHref(page, category);
   const label = categories.find(item => item.id === category)?.label ?? '投稿文章';
-  return {
+  return pageMetadata({
     title: `${label} | 宠医信源`,
     description: '浏览由投稿人提交并通过格式与资源校验的宠物行业文章。文章内容由投稿人提供，未经本站事实核验。',
-    alternates: { canonical: siteUrl(canonicalPath) },
-    robots: robotsMetadata(indexable),
-  };
+    path: canonicalPath,
+    indexable,
+  });
 }
 
 export default async function SubmissionsPage({
@@ -74,8 +76,20 @@ export default async function SubmissionsPage({
   const pages = Math.max(1, Math.ceil(total / pageSize));
   if (page > pages) redirect(pageHref(pages, category));
   const title = categories.find(item => item.id === category)?.label ?? '投稿文章';
+  const breadcrumbs = [
+    { name: '首页', path: '/' },
+    ...(category ? [{ name: '投稿文章', path: '/submissions' }] : []),
+    { name: title, path: pageHref(1, category) },
+  ];
 
   return <div className="page-shell secondary-shell">
+    <JsonLd value={breadcrumbSchema(breadcrumbs)} />
+    {articles.length > 0 && <JsonLd value={collectionPageSchema({
+      path: pageHref(page, category),
+      name: page === 1 ? title : `${title} · 第 ${page} 页`,
+      description: '由投稿人提交的宠物行业文章列表。文章内容由投稿人提供，未经本站事实核验。',
+      items: articles.map(article => ({ name: article.title, path: `/submissions/${article.id}` })),
+    })} />}
     <header className="secondary-heading">
       <h1>{title}</h1>
       {total > 0 && <p>共 {formatCount(total)} 篇文章，内容由投稿人提供。</p>}

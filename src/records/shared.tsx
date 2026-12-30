@@ -49,14 +49,15 @@ export async function Shell({
                 aria-current={page===k?'page':undefined}
                 className={page === k ? 'current' : ''}
                 key={k}
-                href={k === 'home' ? '/' : k === 'learn' ? '/learn' : url({ page: k, city })}
+                href={k === 'home' ? '/' : k === 'learn' ? '/learn' : k === 'sources' ? '/methodology' : url({ page: k, city })}
+                prefetch={k === 'sources' ? false : undefined}
               >
                 {t}
               </Link>
             ))}
           </nav>
           <CompareLink />
-          <Link className="my" href="/?page=mine">
+          <Link className="my" href="/?page=mine" prefetch={false}>
             <UserRound size={17} />
             我的
           </Link>
@@ -67,9 +68,10 @@ export async function Shell({
       <footer className="frame">
         <b>宠医信源</b>
         第三方公开资料快照，可能存在重复或过期。出发前请与医院确认。
-        <Link href="/submissions">投稿文章</Link>
-        <Link href="/medical-sources">医疗信源</Link>
-        <Link href="/?page=sources">资料说明</Link>
+        <Link href="/submissions" prefetch={false}>投稿文章</Link>
+        <Link href="/medical-sources" prefetch={false}>医疗信源</Link>
+        <Link href="/regions" prefetch={false}>地区目录</Link>
+        <Link href="/methodology" prefetch={false}>资料说明</Link>
       </footer>
     </div>
   );
@@ -91,7 +93,7 @@ export function Card({ row: x }: { row: RecordRow }) {
       <Logo row={x} />
       <div className="grow">
         <div className="flexrow">
-          <Link className="title" href={href}>
+          <Link className="title" href={href} prefetch={false}>
             {x.name}
           </Link>
           <Actions row={r} heart />
@@ -119,12 +121,12 @@ export function Card({ row: x }: { row: RecordRow }) {
           {r.hours || '时间未注明'}
         </div>
         <div className="footline">
-          <Link className="source" href={href + '#sources'}>
+          <Link className="source" href={href + '#sources'} prefetch={false}>
             <ShieldCheck size={15} />
             {r.sources}
           </Link>
           <Actions row={r} />
-          <Link className="link" href={href}>
+          <Link className="link" href={href} prefetch={false}>
             查看详情
             <ChevronRight size={14} />
           </Link>

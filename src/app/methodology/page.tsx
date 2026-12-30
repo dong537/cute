@@ -1,18 +1,16 @@
-import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowRight, Database, FileCheck2, Link2 } from 'lucide-react';
 import { hospitalMeta as getManifest } from '@/lib/hospitals';
 import { getConfig } from '@/lib/directory';
 import { formatCount, formatDate } from '@/components/display';
-import { robotsMetadata, siteUrl } from '@/lib/seo';
+import { pageMetadata } from '@/lib/seo';
 
-export const dynamic = 'force-dynamic';
-export const metadata: Metadata = {
-  title: '资料来源与整理方法',
+export const metadata = pageMetadata({
+  title: '资料来源与整理方法 | 宠医信源',
   description: '了解宠医信源目录的数据来源、公开范围、整理方式与核对限制。',
-  alternates: { canonical: siteUrl('/methodology') },
-  robots: robotsMetadata(true),
-};
+  path: '/methodology',
+  indexable: true,
+});
 export default async function MethodologyPage() {
   const config = getConfig(); const manifest = await getManifest();
   return <div className="page-shell secondary-shell method-shell"><header className="secondary-heading"><p className="eyebrow">透明的资料记录</p><h1>资料从哪里来，如何整理</h1><p>{config.name}将公开目录中的商业事实按来源整理，帮助使用者核对信息，而非代替商家认证或专业判断。</p></header>

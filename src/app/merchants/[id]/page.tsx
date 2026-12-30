@@ -18,22 +18,22 @@ import { records, summarize, hoursStatus } from '@/records/data';
 import { Shell, Logo, url } from '@/records/shared';
 import { Actions, Copy, RecordVisit } from '@/records/client';
 import { Correction } from '@/components/correction';
-import { robotsMetadata, siteUrl } from '@/lib/seo';
+import { JsonLd } from '@/components/json-ld';
+import { breadcrumbSchema, pageMetadata, robotsMetadata } from '@/lib/seo';
 type Props = {
   params: Promise<{ id: string }>;
 };
 export async function generateMetadata({ params }: Props) {
   const id = (await params).id;
   const x = (await records()).byId.get(id);
-  const place = x ? [x.city, x.district].filter(Boolean).join(' · ') : '';
-  return {
-    title: x ? `${x.name}${place ? `（${place}）` : ''} · 营业时间与公开资料 | 宠医信源` : '档案未收录',
-    description: x
-      ? `${x.name}${place ? `，${place}` : ''}的公开地址、营业时间线索与资料来源。信息可能不完整或过期，就诊前请向机构核实。`
-      : '当前目录没有找到该机构档案。',
-    alternates: { canonical: siteUrl(`/merchants/${encodeURIComponent(id)}`) },
-    robots: robotsMetadata(false),
-  };
+  if (!x) return { title: '档案未收录', robots: robotsMetadata(false) };
+  const place = [x.city || x.province, x.district].filter(Boolean).join(' · ');
+  return pageMetadata({
+    title: `${x.name}${place ? `（${place}）` : ''} · 营业时间与公开资料 | 宠医信源`,
+    description: `${x.name}${place ? `（${place}）` : ''}的公开地址、营业时间线索与资料来源。就诊前请向机构核实。`,
+    path: `/merchants/${encodeURIComponent(id)}`,
+    indexable: true,
+  });
 }
 function external(href: string, label: string) {
   return /^https?:\/\//i.test(href) ? (
@@ -67,6 +67,11 @@ export default async function Profile({ params }: Props) {
         .slice(0, 4)
     : [];
   const local = url({ page: 'hospitals', city: x.city, area: x.district });
+  const breadcrumb = [
+    { name: '首页', path: '/' },
+    { name: '地区目录', path: '/regions' },
+    { name: x.name, path: `/merchants/${encodeURIComponent(id)}` },
+  ];
   const facts = [
     ['营业时间原文', m.hours],
     ['来源分类', m.categories],
@@ -117,12 +122,13 @@ export default async function Profile({ params }: Props) {
   return (
     <Shell page="hospitals" city={x.city}>
       <div className="frame profile">
+        <JsonLd value={breadcrumbSchema(breadcrumb)} />
         <RecordVisit row={r} />
-        <div className="crumb">
-          <Link href="/">首页</Link> /{' '}
-          <Link href={local}>{x.district || x.city || '全国'}医院</Link> /
-          医院档案
-        </div>
+        <nav className="crumb" aria-label="当前位置">
+          <Link href={breadcrumb[0].path}>{breadcrumb[0].name}</Link> /{' '}
+          <Link href={breadcrumb[1].path}>{breadcrumb[1].name}</Link> /{' '}
+          <span aria-current="page">{x.name}</span>
+        </nav>
         <section className="panel overview">
           <div className="intro">
             <Logo row={x} />
@@ -213,7 +219,7 @@ export default async function Profile({ params }: Props) {
             </a>
           ))}
         </div>
-        <ClinicDirectory clinic={publicClinic(r,x.edit)} />
+        <div data-nosnippet=""><ClinicDirectory clinic={publicClinic(r,x.edit)} /></div>
         {articles.length > 0 && (
           <section className="panel stack" id="published-articles" aria-labelledby="published-articles-heading">
             <h2 id="published-articles-heading">投稿文章</h2>

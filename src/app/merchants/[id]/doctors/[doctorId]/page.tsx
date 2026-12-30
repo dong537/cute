@@ -28,7 +28,7 @@ export async function generateMetadata({params}: Props) {
     title: doctor.name + ' · 模拟医生档案 | ' + clinic.name,
     description: `${clinic.name}的模拟医生资料页。医生身份、从业经历与排班均为演示数据，未由医院提供。`,
     alternates: { canonical: siteUrl(`/merchants/${encodeURIComponent(route.id)}/doctors/${encodeURIComponent(route.doctorId)}`) },
-    robots: robotsMetadata(false),
+    robots: robotsMetadata(true),
   };
 }
 

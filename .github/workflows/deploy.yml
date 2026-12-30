@@ -44,6 +44,7 @@ jobs:
     needs: verify
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 120
     env:
       DEPLOY_HOST: 43.142.180.38
       DEPLOY_USER: ubuntu
@@ -73,6 +74,7 @@ jobs:
           ssh-keyscan -p "$DEPLOY_PORT" -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
 
       - name: Upload tracked release files
+        timeout-minutes: 90
         env:
           RELEASE_ARCHIVE: /tmp/cute-${{ github.sha }}-${{ github.run_attempt }}.tgz
         run: |
@@ -88,14 +90,17 @@ jobs:
             | gzip -n \
             | ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o IdentitiesOnly=yes \
                 -o StrictHostKeyChecking=yes -o ConnectTimeout=15 \
+                -o ServerAliveInterval=15 -o ServerAliveCountMax=4 \
                 -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" "cat > '$RELEASE_ARCHIVE'"
 
       - name: Activate release with health check and rollback
+        timeout-minutes: 25
         env:
           RELEASE_ARCHIVE: /tmp/cute-${{ github.sha }}-${{ github.run_attempt }}.tgz
           RELEASE_DIR: /opt/cute/releases/${{ github.sha }}-${{ github.run_attempt }}
         run: |
           ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o IdentitiesOnly=yes \
             -o StrictHostKeyChecking=yes -o ConnectTimeout=15 \
+            -o ServerAliveInterval=15 -o ServerAliveCountMax=4 \
             -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" \
             "sudo mkdir -p '$RELEASE_DIR' && sudo tar -xzf '$RELEASE_ARCHIVE' -C '$RELEASE_DIR' && rm -f '$RELEASE_ARCHIVE' && sudo /bin/bash '$RELEASE_DIR/deploy/configure-article-https.sh' && sudo /bin/bash '$RELEASE_DIR/deploy/activate.sh' '$RELEASE_DIR' '$GITHUB_SHA'"

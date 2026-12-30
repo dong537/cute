@@ -26,21 +26,15 @@ import { articles } from '@/records/editorial';
 import { listPublishedArticles } from '@/lib/article-submissions';
 import type { Metadata } from 'next';
 import Image from 'next/image';
-import { robotsMetadata, siteUrl } from '@/lib/seo';
+import { pageMetadata } from '@/lib/seo';
 type Query = Record<string, string>;
-export async function generateMetadata({ searchParams }: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}): Promise<Metadata> {
-  const params = await searchParams;
-  const hasSearchState = Object.keys(params).some(key =>
-    !key.startsWith('utm_') && key !== 'gclid' && key !== 'fbclid',
-  );
-  return {
+export function generateMetadata(): Metadata {
+  return pageMetadata({
     title: '宠医信源 · 全国宠物医院目录',
     description: '按地区查找宠物医院，查看公开资料、营业时间与原始出处，并核对信息采集时间。',
-    alternates: { canonical: siteUrl('/') },
-    robots: robotsMetadata(!hasSearchState),
-  };
+    path: '/',
+    indexable: true,
+  });
 }
 export default async function Home({
   searchParams,
@@ -102,18 +96,18 @@ export default async function Home({
     </Shell>;
   }
   const filters = {page:'hospitals', province:p.province, city, area:p.area, q:p.q, tag:p.tag, sort:p.sort};
-  const result = queryRows(data.rows, { ...filters, n:p.n });
+  const result = page === 'home' || ['sources', 'compare', 'mine'].includes(page)
+    ? null
+    : queryRows(data.rows, { ...filters, n:p.n });
   const find = (fields: Query = {}) =>
     url({ page: 'hospitals', city, ...fields });
-  const list = (fields: Query) => url({ ...filters, province:result.province,
-    city:result.city, area:result.area, ...fields });
   const titles: Query = {
     ...Object.fromEntries(nav),
     compare: '医院对比',
     mine: '我的',
     doctors: '查医生',
   };
-  const form = (
+  const searchForm = (result: ReturnType<typeof queryRows>) => (
     <form className="searchbox" action={(process.env.NEXT_PUBLIC_BASE_PATH || '') + '/'}>
       <input type="hidden" name="page" value="hospitals" />
       {Object.entries({tag:p.tag, province:result.province, city:result.city, area:result.area, sort:p.sort})
@@ -177,7 +171,7 @@ export default async function Home({
               fetchPriority="high"
             />
             <div className="hero-text">
-              <h1>给毛孩子找医院，<em>心里有数</em></h1>
+              <h1>{city || '全国'}宠物医院<em>公开资料目录</em></h1>
               <p>收录 {formatCount(data.rows.length)} 条医院资料 · 可查看原始信源</p>
               <HomeSearch city={city}/>
             </div>
@@ -186,7 +180,7 @@ export default async function Home({
         <div className="frame home">
           <div className="quick panel">
             {quick.map(({ label, sub, icon: Icon, path }, i) => (
-              <Link key={label} href={path}>
+              <Link key={label} href={path} prefetch={false}>
                 <span className={'tile tone' + [4, 0, 1, 3, 2][i]}>
                   <Icon />
                 </span>
@@ -207,7 +201,7 @@ export default async function Home({
                 </Link>
               </div>
               <div className="stack">
-                {result.items.slice(0, 5).map((x) => (
+                {(city ? data.rows.filter(row => row.city === city) : data.rows).slice(0, 5).map((x) => (
                   <Card row={x} key={x.id} />
                 ))}
               </div>
@@ -226,6 +220,7 @@ export default async function Home({
                     key={t.id}
                     href={t.href || url({page:'learn', id:t.id, city})}
                     className="price-row"
+                    prefetch={false}
                   >
                     {t.title}
                     <ChevronRight size={14} />
@@ -237,7 +232,7 @@ export default async function Home({
                   <h2>按城市浏览</h2>
                 </div>
                 {data.cities.slice(0, 7).map(([c, n]) => (
-                  <Link className="price-row" key={c} href={find({ city: c })}>
+                  <Link className="price-row" key={c} href={find({ city: c })} prefetch={false}>
                     {c}
                     <b>{formatCount(n)} 条</b>
                     <ChevronRight size={14} />
@@ -251,7 +246,7 @@ export default async function Home({
                   {formatCount(data.extra)}{' '}
                   条有补充资料。信息较完整的记录优先展示，顺序不代表推荐。
                 </p>
-                <Link className="link" href="/?page=sources">
+                <Link className="link" href="/methodology" prefetch={false}>
                   查看信源说明 →
                 </Link>
               </div>
@@ -261,8 +256,9 @@ export default async function Home({
       </>
     );
   }
-  function directory() {
+  function directory(result: ReturnType<typeof queryRows>) {
     const { items, n, pages, total, areas, province, city, cities, area, provinces } = result;
+    const list = (fields: Query) => url({ ...filters, province, city, area, ...fields });
     const row = (label: string, field: 'province'|'city'|'area'|'tag', selected: string,
       options: [string, number?][], hint = '') => {
       const clear: Query = field === 'province' ? {city:'',area:''} : field === 'city' ? {area:''} : {};
@@ -286,7 +282,7 @@ export default async function Home({
     return (
       <div className="stack">
         <div className="panel stack" id="filters">
-          {form}
+          {searchForm(result)}
           <div className="region-options">
             {row('省份','province',province,provinces.map(name=>[name]))}
             {row('城市','city',city,cities.map(([name])=>[name]),province?'':'请先选择省份')}
@@ -322,7 +318,7 @@ export default async function Home({
         )}
         {pages > 1 && (
           <div className="pages">
-            {n > 1 && <Link href={list({ n: String(n - 1) })}>上一页</Link>}
+            {n > 1 && <Link href={list({ n: String(n - 1) })} prefetch={false}>上一页</Link>}
             {Array.from(
               { length: Math.min(pages, 5) },
               (_, i) => Math.max(1, Math.min(n - 2, pages - 4)) + i,
@@ -331,11 +327,12 @@ export default async function Home({
                 className={i === n ? 'outline chosen' : 'outline'}
                 key={i}
                 href={list({ n: String(i) })}
+                prefetch={false}
               >
                 {i}
               </Link>
             ))}
-            {n < pages && <Link href={list({ n: String(n + 1) })}>下一页</Link>}
+            {n < pages && <Link href={list({ n: String(n + 1) })} prefetch={false}>下一页</Link>}
           </div>
         )}
       </div>
@@ -370,7 +367,7 @@ export default async function Home({
     );
   }
   return (
-    <Shell page={page} city={page === 'hospitals' ? result.city : city}>
+    <Shell page={page} city={page === 'hospitals' ? result?.city : city}>
       {page === 'home' ? (
         await home()
       ) : (
@@ -387,7 +384,7 @@ export default async function Home({
               <Personal mode={page} />
             </>
           ) : (
-            directory()
+            result && directory(result)
           )}
         </div>
       )}

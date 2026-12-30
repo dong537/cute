@@ -2,9 +2,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowRight } from 'lucide-react';
+import { Fragment } from 'react';
 import { ArticleBookmark } from '@/components/article-bookmark';
 import { JsonLd } from '@/components/json-ld';
-import { robotsMetadata, siteUrl, knowledgeArticleSchema } from '@/lib/seo';
+import { breadcrumbSchema, knowledgeArticleSchema, pageMetadata, robotsMetadata } from '@/lib/seo';
 import {
   findKnowledgeArticle,
   knowledgeArticleDescription,
@@ -82,34 +83,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const article = findKnowledgeArticle((await params).id);
   if (!article) return { title: '未找到科普文章', robots: robotsMetadata(false) };
 
-  const description = knowledgeArticleDescription(article);
-  const canonical = siteUrl(knowledgeArticlePath(article.id));
-  return {
+  return pageMetadata({
     title: `${article.title} | 宠医信源`,
-    description,
-    alternates: { canonical },
-    robots: robotsMetadata(true),
-    openGraph: {
-      type: 'article',
-      locale: 'zh_CN',
-      siteName: '宠医信源',
-      title: article.title,
-      description,
-      url: canonical,
-      images: [{
-        url: siteUrl('/social-preview.jpg'),
-        width: 1200,
-        height: 630,
-        alt: '宠医信源宠物知识资料',
-      }],
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title: article.title,
-      description,
-      images: [siteUrl('/social-preview.jpg')],
-    },
-  };
+    description: knowledgeArticleDescription(article),
+    path: knowledgeArticlePath(article.id),
+    indexable: true,
+    type: 'article',
+  });
 }
 
 export default async function KnowledgeArticlePage({ params }: Props) {
@@ -117,7 +97,13 @@ export default async function KnowledgeArticlePage({ params }: Props) {
   if (!article) notFound();
 
   const description = knowledgeArticleDescription(article);
-  return <div className="page-shell secondary-shell">
+  const breadcrumbs = [
+    { name: '首页', path: '/' },
+    { name: '宠物科普与就诊指南', path: '/learn' },
+    { name: article.title, path: knowledgeArticlePath(article.id) },
+  ];
+  return <main className="page-shell secondary-shell">
+    <JsonLd value={breadcrumbSchema(breadcrumbs)} />
     <JsonLd value={knowledgeArticleSchema({
       id: article.id,
       category: article.category,
@@ -125,8 +111,16 @@ export default async function KnowledgeArticlePage({ params }: Props) {
       description,
       citations: knowledgeArticleReferences(article),
     })} />
+    <nav className="breadcrumb" aria-label="当前位置">
+      {breadcrumbs.slice(0, -1).map(({ name, path }) => (
+        <Fragment key={path}>
+          <Link href={path}>{name}</Link>
+          <span aria-hidden="true">/</span>
+        </Fragment>
+      ))}
+      <span aria-current="page">{article.title}</span>
+    </nav>
     <div className="stack">
-      <Link className="link" href="/learn">← 返回科普列表</Link>
       <div className="columns">
         <article className="panel prosepet stack">
           <div className="head knowledge-article-heading">
@@ -134,7 +128,7 @@ export default async function KnowledgeArticlePage({ params }: Props) {
             <ArticleBookmark articleId={article.id} />
           </div>
           <h1>{article.title}</h1>
-          <small><Link href="/methodology">宠医信源编辑整理</Link></small>
+          <small><Link href="/methodology">宠医信源</Link>编辑整理</small>
           <ArticleBody paragraphs={article.paragraphs} />
           <p className="soft">本文用于一般知识整理，不提供个体诊断或治疗意见。遇到具体健康问题请联系执业兽医。</p>
         </article>
@@ -150,5 +144,5 @@ export default async function KnowledgeArticlePage({ params }: Props) {
         </aside>
       </div>
     </div>
-  </div>;
+  </main>;
 }

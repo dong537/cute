@@ -21,6 +21,6 @@ export function HomeSearch({city}:{city:string}){
       <button className="primary">搜索 <ArrowRight size={17}/></button>
     </form>
     <div className="hotwords"><span>热门搜索</span>{hot.map(t=>
-      <Link key={t} href={'/?'+new URLSearchParams({page,city,[mode===0?'tag':mode===1?'dept':'q']:t})}>{t}</Link>)}</div>
+      <Link key={t} href={'/?'+new URLSearchParams({page,city,[mode===0?'tag':mode===1?'dept':'q']:t})} prefetch={false}>{t}</Link>)}</div>
   </>;
 }
