@@ -206,7 +206,7 @@ function Learn({ p, s, related, stories, standalone }: { stories:StoryEntry[]; p
             <Link href={link({ view: '' })}>返回双栏</Link>
           ) : (
             <Link href={link({ view: hot ? 'hot' : 'latest' })}>
-              更多
+              {hot ? '浏览更多热门科普' : '浏览更多最新科普'}
               <ChevronRight size={15} />
             </Link>
           )}

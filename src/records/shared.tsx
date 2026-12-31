@@ -39,7 +39,7 @@ export async function Shell({
       <header>
         <div className="frame nav">
           <Link href="/" className="brandname">
-            <img src={(process.env.NEXT_PUBLIC_BASE_PATH || '') + '/icon.svg'} width="38" alt="" />
+            <img src={(process.env.NEXT_PUBLIC_BASE_PATH || '') + '/icon.svg'} width="38" height="38" alt="" />
             宠医信源
           </Link>
           <City city={city} cities={cities} page={page==='doctors'||page==='learn'?page:'hospitals'} articleId={articleId} category={category} />
@@ -71,7 +71,8 @@ export async function Shell({
         <Link href="/submissions" prefetch={false}>投稿文章</Link>
         <Link href="/medical-sources" prefetch={false}>医疗信源</Link>
         <Link href="/regions" prefetch={false}>地区目录</Link>
-        <Link href="/methodology" prefetch={false}>资料说明</Link>
+        <Link href="/methodology#about" prefetch={false}>关于本站</Link>
+        <Link href="/methodology#verification" prefetch={false}>资料核对与纠错</Link>
       </footer>
     </div>
   );
@@ -127,7 +128,7 @@ export function Card({ row: x }: { row: RecordRow }) {
           </Link>
           <Actions row={r} />
           <Link className="link" href={href} prefetch={false}>
-            查看详情
+            查看{x.name}医院档案
             <ChevronRight size={14} />
           </Link>
         </div>

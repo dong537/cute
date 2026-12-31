@@ -210,8 +210,8 @@ export default async function Home({
               <div className="panel">
                 <div className="head">
                   <h2>知识科普</h2>
-                  <Link href="/learn">
-                    更多
+                  <Link href="/learn" aria-label="浏览全部宠物健康科普文章">
+                    浏览全部科普文章
                     <ChevronRight size={15} />
                   </Link>
                 </div>
@@ -252,6 +252,26 @@ export default async function Home({
               </div>
             </aside>
           </div>
+          <section className="home-guide" aria-labelledby="directory-guide-heading">
+            <div>
+              <h2 id="directory-guide-heading">怎样使用宠物医院目录</h2>
+              <p>
+                宠医信源按地区整理宠物医院公开资料。你可以按省份、城市、区县和服务标签筛选，也可以搜索医院名称、商圈或资料关键词。每条档案把机构名称、地址、营业时段、服务标签和来源入口放在一起，方便先缩小查找范围，再打开原始页面核对。首页展示的是来源记录数量，不能直接理解为去重后的在营医院数量。
+              </p>
+              <p>
+                目录内容来自第三方平台公开页面，来源覆盖范围和字段完整程度会随平台变化。不同来源可能重复收录同一院区，也可能因搬迁、停业或页面维护延迟留下过期资料。未提供的字段会保持缺失；服务标签和列表排序用于帮助查找，不表示医疗质量、诊疗能力或本站推荐。<Link href="/methodology#about">了解宠医信源及资料整理方式</Link>。
+              </p>
+            </div>
+            <div>
+              <h2>到院前需要核对什么</h2>
+              <p>
+                找到机构后，请打开详情页并对照其中的原始资料来源。出发前应直接向医院确认地址、当前营业时间、夜间接诊安排、医生排班和收费，因为公开页面可能没有及时更新。筛选标签来自公开资料文本，不能替代对当前服务范围的确认；页面列出的资料日期也不代表商家在该日期之后没有发生变化。
+              </p>
+              <p>
+                宠物出现症状、需要用药或面临急救时，请咨询执业兽医并依据具体情况就诊，不要只凭目录或科普文章作出诊断。科普内容用于一般知识了解，并附有参考资料供继续查阅。<Link href="/methodology#verification">查看资料核对与纠错说明</Link>，了解怎样比对原始来源以及本站当前提供的核对方式。
+              </p>
+            </div>
+          </section>
         </div>
       </>
     );

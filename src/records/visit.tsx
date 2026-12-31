@@ -56,7 +56,7 @@ export function ClinicDirectory({ clinic }: { clinic: Clinic }) {
       <aside className="panel stack" id="reading">
         <div className="head">
           <h2><BookOpen size={20}/>相关科普</h2>
-          <Link href="/?page=learn">更多<ChevronRight size={14}/></Link>
+          <Link href="/?page=learn" aria-label="浏览更多宠物健康科普文章">浏览更多科普文章<ChevronRight size={14}/></Link>
         </div>
         {articles().filter(t => topics.has(t.id)).map(t => (
           <Link className="neighbor" href={'/?page=learn&id=' + t.id + '&hospital=' + clinic.id} key={t.id}>

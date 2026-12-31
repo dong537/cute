@@ -31,6 +31,11 @@
 .public .hotwords a{font-size:13px;color:#395c84}
 .public .hotwords a:hover{color:var(--blue);text-decoration:underline}
 .public .home{margin-top:-30px}
+.public .home-guide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;margin:34px 0 12px;padding:26px 28px;border:1px solid var(--line);border-radius:14px;background:#fff}
+.public .home-guide h2{margin:0 0 12px;color:var(--ink)}
+.public .home-guide p{margin:0 0 12px;color:var(--text);font-size:14px;line-height:1.9}
+.public .home-guide a{color:var(--blue);text-underline-offset:3px}
+.public .home-guide a:hover{text-decoration:underline}
 .public :is(.panel,.hcard){border-radius:14px;border-color:var(--line);box-shadow:0 2px 5px #16315d04}
 .public .quick{box-shadow:0 7px 22px #2648750a;margin-bottom:28px;padding:22px 0}
 .public .quick b{font-size:16px}
@@ -113,4 +118,5 @@
  .public .panel:not(.quick),.public .hcard{padding:16px}
  .public .footline{flex-wrap:wrap}
 }
+@media(max-width:760px){.public .home-guide{grid-template-columns:minmax(0,1fr);gap:16px;margin-top:24px;padding:20px}}
 @media(prefers-reduced-motion:reduce){.public *,.ops *{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
